@@ -1,7 +1,10 @@
-# Task creation and completion times
+# SPEC-001: Task creation and completion times
 
-Status: Draft, not implemented
-Date: 2026-10-27
+- **ID:** SPEC-001
+- **Created:** 2026-10-27
+- **Area:** ui
+- **Version:** v1.0
+- **Status:** draft
 
 ## 1. Goal
 
@@ -160,3 +163,9 @@ Verify in Docker with the run command from `CLAUDE.md`. To keep test tasks out o
 - **AC8** With JavaScript off, times show in UTC with the `UTC` suffix.
 - **AC9** Starting with an empty `data/` creates `todos` with both columns, and AC2–AC6 hold.
 - **AC10** Pagination, "Удалить", "Удалить все задачи на странице" and "Сгенерировать 10 задач" still work.
+
+## Changelog
+
+| Version | Date       | Change         |
+|---------|------------|----------------|
+| v1.0    | 2026-10-27 | First version. |
