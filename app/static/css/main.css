@@ -47,3 +47,8 @@ button{
 .task:first-child{
     border-top: 1px solid #ccc;
 }
+
+.task-times{
+    font-size: 12px;
+    color: #777;
+}
