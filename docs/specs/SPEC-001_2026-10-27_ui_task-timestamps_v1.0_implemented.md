@@ -4,7 +4,7 @@
 - **Created:** 2026-10-27
 - **Area:** ui
 - **Version:** v1.0
-- **Status:** draft
+- **Status:** implemented
 
 ## 1. Goal
 

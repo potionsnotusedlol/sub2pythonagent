@@ -2,7 +2,7 @@
 """
 import os
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm import Session  #pylint: disable=unused-import
 from sqlalchemy.exc import OperationalError
@@ -25,6 +25,18 @@ def init_db():
 
     # check_same_thread is for SQLite only
     Base.metadata.create_all(bind=ENGINE)
+    add_missing_columns()
+
+
+def add_missing_columns():
+    """Add model columns that an existing todos table does not have yet
+    """
+    existing = {column["name"] for column in inspect(ENGINE).get_columns("todos")}
+    with ENGINE.begin() as connection:
+        for column in Base.metadata.tables["todos"].columns:
+            if column.name not in existing:
+                column_type = column.type.compile(dialect=ENGINE.dialect)
+                connection.execute(text(f"ALTER TABLE todos ADD COLUMN {column.name} {column_type}"))
 
 
 def get_db():

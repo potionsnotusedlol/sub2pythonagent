@@ -110,6 +110,10 @@ async def todo_edit(
     todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
     logger.info(f"Editting todo: {todo}")
     todo.task = task
+    if completed and not todo.completed:
+        todo.completed_at = models.utc_now()
+    elif not completed:
+        todo.completed_at = None
     todo.completed = completed
     todo.tag = tag
     database.commit()

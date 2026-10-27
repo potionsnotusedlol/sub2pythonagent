@@ -1,11 +1,18 @@
 """Todo models
 """
+from datetime import datetime, timezone
 from enum import Enum
 
-from sqlalchemy import Column, Integer, Boolean, Text
+from sqlalchemy import Column, Integer, Boolean, Text, DateTime
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
+
+
+def utc_now():
+    """Current UTC time as a naive datetime, which SQLite stores as UTC
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Tags(str, Enum):
@@ -22,6 +29,8 @@ class Todo(Base):
     task = Column(Text)
     completed = Column(Boolean, default=False)
     tag = Column(Text, default=Tags.plans)
+    created_at = Column(DateTime, nullable=True, default=utc_now)
+    completed_at = Column(DateTime, nullable=True)
 
     def __repr__(self):
         return f'<Todo {self.id}>'
