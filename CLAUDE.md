@@ -26,3 +26,9 @@ Using local machine to launch the application is not allowed, use Docker only.
 12. After a PR merges, decide whether to delete its branch or keep it, and tell the user the decision and the reason in your final message. Delete the branch on origin (`git push origin --delete <branch>`) and locally when the PR is merged, no open PR uses the branch as its head or base, and the local branch has no commits missing from origin. Otherwise keep it, for example when the PR was closed without merging or another open PR is stacked on it. Delete locally with `git branch -d`, never `-D`. If git refuses, keep the branch and say so. If the branch is checked out, switch to its base branch first without discarding uncommitted changes.
 
 Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/code/data/ 2024-4-06-lr1`.
+
+## Specs
+
+1. Specs live in `docs/specs/`. Name, version and update them by the rules in `docs/specs/README.md`.
+2. A PR that changes or implements a spec also renames it with `git mv` and updates its header and changelog.
+3. Name the spec's ID in commit subjects and PR titles, for example "Implement SPEC-001: task creation and completion times".
