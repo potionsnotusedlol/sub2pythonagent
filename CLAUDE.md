@@ -22,6 +22,7 @@ Using local machine to launch the application is not allowed, use Docker only.
 8. PR title: a summary of the change. PR body: what changed, why, and anything a reviewer should know. End it with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 9. If a PR already exists for the branch, push the new commits and report its URL. Do not open a second PR.
 10. If `gh` is missing or not logged in, push the branch and give the user this compare link, to open the draft by hand and choose "Create draft pull request": `https://github.com/<owner>/<repo>/compare/<parent-branch>...<feature-branch>?expand=1`.
-11. Do not mark a PR ready for review, enable auto-merge, merge, or delete a branch unless the user asks.
+11. Do not mark a PR ready for review, enable auto-merge, or merge unless the user asks.
+12. After a PR merges, decide whether to delete its branch or keep it, and tell the user the decision and the reason in your final message. Delete the branch on origin (`git push origin --delete <branch>`) and locally when the PR is merged, no open PR uses the branch as its head or base, and the local branch has no commits missing from origin. Otherwise keep it, for example when the PR was closed without merging or another open PR is stacked on it. Delete locally with `git branch -d`, never `-D`. If git refuses, keep the branch and say so. If the branch is checked out, switch to its base branch first without discarding uncommitted changes.
 
 Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/code/data/ 2024-4-06-lr1`.
