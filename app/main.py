@@ -1,6 +1,7 @@
 """Main of todo app
 """
 import math
+import random
 from loguru import logger
 
 from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
@@ -10,6 +11,32 @@ from fastapi.staticfiles import StaticFiles
 
 from database import init_db, get_db, Session
 import models
+
+RANDOM_TASKS = [
+    "Прочитать главу книги",
+    "Сделать зарядку",
+    "Купить продукты на неделю",
+    "Позвонить маме",
+    "Написать отчёт",
+    "Убрать в комнате",
+    "Выучить 20 новых слов",
+    "Оплатить счета",
+    "Приготовить ужин",
+    "Полить цветы",
+    "Сходить в спортзал",
+    "Ответить на письма",
+    "Записаться к врачу",
+    "Разобрать почту",
+    "Подготовиться к экзамену",
+    "Сделать домашнее задание",
+    "Вынести мусор",
+    "Помыть посуду",
+    "Заправить машину",
+    "Прогуляться в парке",
+    "Составить план на неделю",
+    "Сделать резервную копию файлов",
+    "Постирать одежду",
+]
 
 init_db()
 
@@ -48,6 +75,16 @@ async def todo_add(request: Request, task: str = Form(...), database: Session = 
     todo = models.Todo(task=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
+    database.commit()
+    return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
+
+@app.post("/generate")
+async def todo_generate(request: Request, database: Session = Depends(get_db)):
+    """Add 10 todos with random tasks
+    """
+    tasks = random.sample(RANDOM_TASKS, 10)
+    logger.info(f"Generating random todos: {tasks}")
+    database.add_all([models.Todo(task=task) for task in tasks])
     database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
