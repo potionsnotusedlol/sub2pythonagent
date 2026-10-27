@@ -43,10 +43,13 @@ A spec that spans several areas takes the area of its goal, where the result sho
 
 ## Versions
 
+The version tracks a spec's content: everything except its file name, header and changelog.
+
 - A new spec starts at `v1.0`. While its first PR is open, edit it without changing the version.
-- After that, each PR that changes the spec bumps the version once:
+- After that, each PR that changes the content bumps the version once:
   - **Minor** (`v1.0` → `v1.1`): wording, examples or fixes. Requirements and acceptance criteria stay the same.
   - **Major** (`v1.1` → `v2.0`): requirements or acceptance criteria change.
+- A PR that only changes the name, header or changelog, such as a status change, keeps the version.
 - Every bump adds a row to the spec's [changelog](#header-and-changelog).
 
 ## Status
