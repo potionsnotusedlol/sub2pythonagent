@@ -18,6 +18,7 @@
     <div>
         {% for todo in todos %}
             <div class="task">
+                <input type="hidden" name="todo_ids" value="{{ todo.id }}" form="delete-page">
                 {% if todo.completed %}
                     <strike>{{ todo.task }}</strike>
                 {% else %}
@@ -30,6 +31,16 @@
             </div>
         {% endfor %}
     </div>
+
+    {% if todos %}
+    <br>
+    <form id="delete-page" action="/delete-page" method="post"
+        onsubmit="return confirm('Удалить все задачи на этой странице?')">
+        <input type="hidden" name="skip" value="{{ page }}">
+        <input type="hidden" name="limit" value="{{ limit }}">
+        <button type="submit">Удалить все задачи на странице</button>
+    </form>
+    {% endif %}
 
     <div>
     Страницы:

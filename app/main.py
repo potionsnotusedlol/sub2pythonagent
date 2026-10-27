@@ -64,7 +64,7 @@ async def home(request: Request, database: Session = Depends(get_db),
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
     todos = database.query(models.Todo)\
-        .order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
+        .order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit).all()
     return templates.TemplateResponse("index.html",
         {"request": request, "todos": todos, "page": skip, "pages": pages, "limit": limit})
 
@@ -124,3 +124,18 @@ async def todo_delete(request: Request, todo_id: int, database: Session = Depend
     database.delete(todo)
     database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
+
+@app.post("/delete-page")
+async def todo_delete_page(
+        request: Request,
+        todo_ids: list[int] = Form(default=[]),
+        skip: int = Form(0),
+        limit: int = Form(5),
+        database: Session = Depends(get_db)):
+    """Delete the todos shown on one page
+    """
+    logger.info(f"Deleting todos: {todo_ids}")
+    database.query(models.Todo).filter(models.Todo.id.in_(todo_ids)).delete()
+    database.commit()
+    return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
+        status_code=status.HTTP_303_SEE_OTHER)
