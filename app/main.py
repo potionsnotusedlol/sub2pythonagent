@@ -50,12 +50,10 @@ logger = logger.opt(colors=True)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-@app.get("/")
-async def home(request: Request, database: Session = Depends(get_db),
-    limit: int = 5, skip: int = 0):
-    """Main page with todo list
+def render_index(request: Request, database: Session, limit: int, skip: int,
+        error: str = None, status_code: int = status.HTTP_200_OK):
+    """Render the main page with todo list, optionally with an error message
     """
-    logger.info("In home")
     count = database.query(models.Todo)\
         .count()
     pages = math.ceil(count / limit)
@@ -66,15 +64,26 @@ async def home(request: Request, database: Session = Depends(get_db),
     todos = database.query(models.Todo)\
         .order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit).all()
     return templates.TemplateResponse("index.html",
-        {"request": request, "todos": todos, "page": skip, "pages": pages, "limit": limit})
+        {"request": request, "todos": todos, "page": skip, "pages": pages, "limit": limit,
+         "error": error},
+        status_code=status_code)
+
+@app.get("/")
+async def home(request: Request, database: Session = Depends(get_db),
+    limit: int = 5, skip: int = 0):
+    """Main page with todo list
+    """
+    logger.info("In home")
+    return render_index(request, database, limit, skip)
 
 @app.post("/add")
 async def todo_add(request: Request, task: str = Form(...), database: Session = Depends(get_db)):
     """Add new todo
     """
     if not task.strip():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Task must not be empty")
+        return render_index(request, database, limit=5, skip=0,
+            error="Задача не может быть пустой",
+            status_code=status.HTTP_400_BAD_REQUEST)
     todo = models.Todo(task=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
