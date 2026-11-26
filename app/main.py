@@ -72,6 +72,9 @@ async def home(request: Request, database: Session = Depends(get_db),
 async def todo_add(request: Request, task: str = Form(...), database: Session = Depends(get_db)):
     """Add new todo
     """
+    if not task.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Task must not be empty")
     todo = models.Todo(task=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
