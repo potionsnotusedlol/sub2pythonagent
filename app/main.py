@@ -124,6 +124,8 @@ async def todo_delete(request: Request, todo_id: int, database: Session = Depend
     """Delete todo
     """
     todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    if todo is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     logger.info(f"Deleting todo: {todo}")
     database.delete(todo)
     database.commit()
