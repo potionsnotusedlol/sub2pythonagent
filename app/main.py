@@ -38,6 +38,9 @@ RANDOM_TASKS = [
     "Постирать одежду",
 ]
 
+TASK_MAX_LENGTH = 500
+TASK_TOO_LONG_ERROR = f"Задача не может быть длиннее {TASK_MAX_LENGTH} символов"
+
 init_db()
 
 # pylint: disable=invalid-name
@@ -84,6 +87,10 @@ async def todo_add(request: Request, task: str = Form(...), database: Session = 
         return render_index(request, database, limit=5, skip=0,
             error="Задача не может быть пустой",
             status_code=status.HTTP_400_BAD_REQUEST)
+    if len(task) > TASK_MAX_LENGTH:
+        return render_index(request, database, limit=5, skip=0,
+            error=TASK_TOO_LONG_ERROR,
+            status_code=status.HTTP_400_BAD_REQUEST)
     todo = models.Todo(task=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
@@ -120,6 +127,12 @@ async def todo_edit(
     """Edit todo
     """
     todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    if len(task) > TASK_MAX_LENGTH:
+        # Keep the stored text in the form; the other fields show what was submitted
+        shown = {"id": todo_id, "task": todo.task, "completed": completed, "tag": tag}
+        return templates.TemplateResponse("edit.html",
+            {"request": request, "todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
+            status_code=status.HTTP_400_BAD_REQUEST)
     logger.info(f"Editting todo: {todo}")
     todo.task = task
     if completed and not todo.completed:
