@@ -66,8 +66,8 @@ def render_index(request: Request, database: Session, limit: int, skip: int,
 
     todos = database.query(models.Todo)\
         .order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit).all()
-    return templates.TemplateResponse("index.html",
-        {"request": request, "todos": todos, "page": skip, "pages": pages, "limit": limit,
+    return templates.TemplateResponse(request, "index.html",
+        {"todos": todos, "page": skip, "pages": pages, "limit": limit,
          "error": error},
         status_code=status_code)
 
@@ -114,7 +114,7 @@ async def todo_get(request: Request, todo_id: int, database: Session = Depends(g
     todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
     logger.info(f"Getting todo: {todo}")
     logger.info(f"{todo.tag}")
-    return templates.TemplateResponse("edit.html", {"request": request, "todo": todo, "tags": models.Tags})
+    return templates.TemplateResponse(request, "edit.html", {"todo": todo, "tags": models.Tags})
 
 @app.post("/edit/{todo_id}")
 async def todo_edit(
@@ -130,8 +130,8 @@ async def todo_edit(
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
         shown = {"id": todo_id, "task": todo.task, "completed": completed, "tag": tag}
-        return templates.TemplateResponse("edit.html",
-            {"request": request, "todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
+        return templates.TemplateResponse(request, "edit.html",
+            {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
             status_code=status.HTTP_400_BAD_REQUEST)
     logger.info(f"Editting todo: {todo}")
     todo.task = task
