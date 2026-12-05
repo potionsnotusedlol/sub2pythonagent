@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 
 {% block content %}
+    {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
     <form action="/edit/{{todo.id}}" method="post">
         <div class="task">
         <h2>Заголовок задачи</h2>
