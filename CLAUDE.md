@@ -29,6 +29,55 @@ Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/co
 
 ## Specs
 
-1. Specs live in `docs/specs/`. Name, version and update them by the rules in `docs/specs/README.md`.
-2. A PR that changes or implements a spec also renames it with `git mv` and updates its header and changelog.
-3. Name the spec's ID in commit subjects and PR titles, for example "Implement SPEC-001: task creation and completion times".
+1. Specs live in `docs/specs/`, one file per spec. Every file there except `README.md` is a spec.
+2. Name each spec `SPEC-<id>_<created>_<area>_<slug>_v<major>.<minor>_<status>.md`, for example `SPEC-001_2026-10-27_ui_task-timestamps_v1.0_draft.md`. Underscores separate the parts and appear nowhere else. A valid name matches:
+
+   ```
+   ^SPEC-[0-9]{3}_[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z]+_[a-z0-9]+(-[a-z0-9]+){1,4}_v[0-9]+\.[0-9]+_(draft|implemented|superseded)\.md$
+   ```
+
+3. The ID, creation date, area and slug never change:
+   - `SPEC-<id>`: `SPEC-` and three digits. A new spec takes the number after the highest one in `docs/specs/`, starting at `SPEC-001`. Never reuse a number, even for a superseded spec. If two open PRs pick the same number, the one that merges second takes the next free number before it merges.
+   - `<created>`: `YYYY-MM-DD`, the day the spec was first written.
+   - `<area>`: one of:
+     - `ui`: what the pages show (`app/templates/`, `app/static/`)
+     - `api`: routes and request handling (`app/main.py`)
+     - `db`: data model, database and migrations (`app/models.py`, `app/database.py`)
+     - `docker`: images, run commands and scripts (`Dockerfile`, `Dockerfile_generate`, `scripts/`)
+     - `docs`: documentation and project rules (`docs/`, `CLAUDE.md`)
+
+     A spec that spans several areas takes the area of its goal, where the result shows up. For example, SPEC-001 changes the database, a route and the templates, but its goal is what the list page shows, so its area is `ui`. To add an area, add it to this list in the PR of the first spec that needs it.
+   - `<slug>`: 2–5 kebab-case words of lowercase Latin letters and digits, naming the topic.
+4. The version tracks a spec's content: everything except its file name, header and changelog.
+   - A new spec starts at `v1.0`. While its first PR is open, edit it without changing the version.
+   - After that, each PR that changes the content bumps the version once. Minor (`v1.0` → `v1.1`) for wording, examples or fixes that keep the requirements and acceptance criteria. Major (`v1.1` → `v2.0`) when requirements or acceptance criteria change.
+   - A PR that only changes the name, header or changelog, such as a status change, keeps the version.
+   - Every bump adds a row to the spec's changelog.
+5. The status is one of:
+   - `draft`: the current version isn't implemented yet. Set by the PR that adds the spec or bumps its major version.
+   - `implemented`: code for the current version is merged. Set by the PR that implements it.
+   - `superseded`: a newer spec replaces this one. Set by the PR that adds the replacement, which also adds `- **Superseded by:** SPEC-<id>` to the old spec's header.
+
+   A minor bump keeps the status, because the requirements don't change.
+6. Only the version and status ever change. Rename the file with `git mv` in the same PR as the change, so `git log --follow` keeps the spec's whole history. Refer to a spec by its ID (`SPEC-001`), not by its file name.
+7. A spec starts with its ID and title, then a header that repeats the parts of its name, and ends with a changelog with one row per version. The name and the header must always agree:
+
+   ```markdown
+   # SPEC-001: Task creation and completion times
+
+   - **ID:** SPEC-001
+   - **Created:** 2026-10-27
+   - **Area:** ui
+   - **Version:** v1.0
+   - **Status:** draft
+
+   ...
+
+   ## Changelog
+
+   | Version | Date       | Change         |
+   |---------|------------|----------------|
+   | v1.0    | 2026-10-27 | First version. |
+   ```
+
+8. Name the spec's ID in the subject of every commit and the title of every PR that adds, changes or implements it, for example "Implement SPEC-001: task creation and completion times".
