@@ -2,14 +2,18 @@
 """
 import math
 import random
+from contextlib import asynccontextmanager
+
 from loguru import logger
 
 from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import init_db, get_db, Session
+from database import init_db, get_db
 import models
 
 RANDOM_TASKS = [
@@ -41,77 +45,84 @@ RANDOM_TASKS = [
 TASK_MAX_LENGTH = 500
 TASK_TOO_LONG_ERROR = f"Задача не может быть длиннее {TASK_MAX_LENGTH} символов"
 
-init_db()
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Create the schema and add missing columns before the app serves requests
+    """
+    await init_db()
+    yield
 
 # pylint: disable=invalid-name
 templates = Jinja2Templates(directory="templates")
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 logger = logger.opt(colors=True)
 # pylint: enable=invalid-name
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-def render_index(request: Request, database: Session, limit: int, skip: int,
+async def render_index(request: Request, database: AsyncSession, limit: int, skip: int,
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    count = database.query(models.Todo)\
-        .count()
+    count = await database.scalar(select(func.count()).select_from(models.Todo))
     pages = math.ceil(count / limit)
 
     if skip > pages:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
-    todos = database.query(models.Todo)\
-        .order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit).all()
+    todos = (await database.scalars(
+        select(models.Todo).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
+    )).all()
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
          "error": error},
         status_code=status_code)
 
 @app.get("/")
-async def home(request: Request, database: Session = Depends(get_db),
+async def home(request: Request, database: AsyncSession = Depends(get_db),
     limit: int = 5, skip: int = 0):
     """Main page with todo list
     """
     logger.info("In home")
-    return render_index(request, database, limit, skip)
+    return await render_index(request, database, limit, skip)
 
 @app.post("/add")
-async def todo_add(request: Request, task: str = Form(...), database: Session = Depends(get_db)):
+async def todo_add(request: Request, task: str = Form(...),
+        database: AsyncSession = Depends(get_db)):
     """Add new todo
     """
     if not task.strip():
-        return render_index(request, database, limit=5, skip=0,
+        return await render_index(request, database, limit=5, skip=0,
             error="Задача не может быть пустой",
             status_code=status.HTTP_400_BAD_REQUEST)
     if len(task) > TASK_MAX_LENGTH:
-        return render_index(request, database, limit=5, skip=0,
+        return await render_index(request, database, limit=5, skip=0,
             error=TASK_TOO_LONG_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST)
     todo = models.Todo(task=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
-    database.commit()
+    await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.post("/generate")
-async def todo_generate(request: Request, database: Session = Depends(get_db)):
+async def todo_generate(request: Request, database: AsyncSession = Depends(get_db)):
     """Add 10 todos with random tasks
     """
     tasks = random.sample(RANDOM_TASKS, 10)
     logger.info(f"Generating random todos: {tasks}")
     database.add_all([models.Todo(task=task) for task in tasks])
-    database.commit()
+    await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.get("/edit/{todo_id}")
-async def todo_get(request: Request, todo_id: int, database: Session = Depends(get_db)):
+async def todo_get(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Get todo
     """
-    todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    todo = await database.get(models.Todo, todo_id)
     logger.info(f"Getting todo: {todo}")
     logger.info(f"{todo.tag}")
     return templates.TemplateResponse(request, "edit.html", {"todo": todo, "tags": models.Tags})
@@ -123,10 +134,10 @@ async def todo_edit(
         task: str = Form(...),
         completed: bool = Form(False),
         tag: str = Form(None),
-        database: Session = Depends(get_db)):
+        database: AsyncSession = Depends(get_db)):
     """Edit todo
     """
-    todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    todo = await database.get(models.Todo, todo_id)
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
         shown = {"id": todo_id, "task": todo.task, "completed": completed, "tag": tag}
@@ -141,19 +152,19 @@ async def todo_edit(
         todo.completed_at = None
     todo.completed = completed
     todo.tag = tag
-    database.commit()
+    await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.get("/delete/{todo_id}")
-async def todo_delete(request: Request, todo_id: int, database: Session = Depends(get_db)):
+async def todo_delete(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Delete todo
     """
-    todo = database.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    todo = await database.get(models.Todo, todo_id)
     if todo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     logger.info(f"Deleting todo: {todo}")
-    database.delete(todo)
-    database.commit()
+    await database.delete(todo)
+    await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.post("/delete-page")
@@ -162,11 +173,11 @@ async def todo_delete_page(
         todo_ids: list[int] = Form(default=[]),
         skip: int = Form(0),
         limit: int = Form(5),
-        database: Session = Depends(get_db)):
+        database: AsyncSession = Depends(get_db)):
     """Delete the todos shown on one page
     """
     logger.info(f"Deleting todos: {todo_ids}")
-    database.query(models.Todo).filter(models.Todo.id.in_(todo_ids)).delete()
-    database.commit()
+    await database.execute(delete(models.Todo).where(models.Todo.id.in_(todo_ids)))
+    await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
