@@ -27,6 +27,7 @@ class Todo(Base):
     __tablename__ = 'todos'
     id = Column(Integer, primary_key=True)
     title = Column(Text)
+    details = Column(Text)
     completed = Column(Boolean, default=False)
     tag = Column(Text, default=Tags.plans)
     created_at = Column(DateTime, nullable=True, default=utc_now)

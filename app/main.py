@@ -140,12 +140,18 @@ async def todo_edit(
     todo = await database.get(models.Todo, todo_id)
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
-        shown = {"id": todo_id, "title": todo.title, "completed": completed, "tag": tag}
+        shown = {"id": todo_id, "title": todo.title, "details": todo.details,
+                 "completed": completed, "tag": tag}
         return templates.TemplateResponse(request, "edit.html",
             {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
             status_code=status.HTTP_400_BAD_REQUEST)
     logger.info(f"Editting todo: {todo}")
     todo.title = task
+    # FastAPI reads an empty form field as missing (fastapi/dependencies/utils.py), so
+    # check the raw form: a missing details field keeps the stored text, an empty one clears it
+    form = await request.form()
+    if "details" in form:
+        todo.details = form["details"]
     if completed and not todo.completed:
         todo.completed_at = models.utc_now()
     elif not completed:

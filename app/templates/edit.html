@@ -7,6 +7,11 @@
         <h2>Заголовок задачи</h2>
         </div>
         <textarea name="task" rows="5">{{todo.title}}</textarea>
+        <div class="task">
+        <h2>Подробное описание</h2>
+        </div>
+        <textarea name="details" class="details" rows="10">
+{{ todo.details or '' }}</textarea>
         <label for="completed">Выполнено?</label>
         <input type="checkbox" name="completed" {% if todo.completed %}checked{% endif %}>
         <select name="tag">
