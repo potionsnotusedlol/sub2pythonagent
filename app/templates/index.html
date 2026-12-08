@@ -36,7 +36,9 @@
                 </div>
                 <small>
                     <a href="edit/{{ todo.id }}">Редактировать</a>
-                    <a href="delete/{{ todo.id }}">Удалить</a>
+                    <form action="/delete/{{ todo.id }}" method="post" style="display:inline">
+                        <button type="submit">Удалить</button>
+                    </form>
                 </small>
             </div>
         {% endfor %}
