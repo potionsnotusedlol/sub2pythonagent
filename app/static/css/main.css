@@ -56,3 +56,10 @@ button{
     font-size: 12px;
     color: #777;
 }
+
+button.toggle{
+    width: auto;
+    height: auto;
+    padding: 0 8px;
+    font-size: inherit;
+}

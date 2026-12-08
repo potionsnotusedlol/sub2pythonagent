@@ -161,6 +161,23 @@ async def todo_edit(
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
+@app.post("/toggle/{todo_id}")
+async def todo_toggle(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
+    """Switch todo between open and completed
+    """
+    todo = await database.get(models.Todo, todo_id)
+    if todo is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    logger.info(f"Toggling todo: {todo}")
+    if todo.completed:
+        todo.completed = False
+        todo.completed_at = None
+    else:
+        todo.completed = True
+        todo.completed_at = models.utc_now()
+    await database.commit()
+    return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
+
 @app.post("/delete/{todo_id}")
 async def todo_delete(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Delete todo
