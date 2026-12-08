@@ -25,6 +25,10 @@ textarea{
     resize: none;
 }
 
+textarea.details{
+    height: 200px;
+}
+
 button{
     width: 100%;
     height: 40px;
