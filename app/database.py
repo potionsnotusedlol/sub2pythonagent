@@ -14,14 +14,23 @@ ENGINE = create_async_engine(DB_URL)
 SESSIONLOCAL = async_sessionmaker(bind=ENGINE, autoflush=False, expire_on_commit=False)
 
 async def init_db():
-    """Init database, create all models as tables and add missing columns
+    """Init database, create all models as tables, rename task to title and add missing columns
     """
     if not os.path.exists(DB_PATH):
         os.mkdir(DB_PATH)
 
     async with ENGINE.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(rename_task_column)
         await connection.run_sync(add_missing_columns)
+
+
+def rename_task_column(connection):
+    """Rename the todos column task to title, for a database created before the rename
+    """
+    existing = {column["name"] for column in inspect(connection).get_columns("todos")}
+    if "task" in existing and "title" not in existing:
+        connection.execute(text("ALTER TABLE todos RENAME COLUMN task TO title"))
 
 
 def add_missing_columns(connection):
