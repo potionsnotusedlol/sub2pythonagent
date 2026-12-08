@@ -155,7 +155,7 @@ async def todo_edit(
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
-@app.get("/delete/{todo_id}")
+@app.post("/delete/{todo_id}")
 async def todo_delete(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Delete todo
     """
