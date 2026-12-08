@@ -87,3 +87,9 @@ Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/co
    ```
 
 8. Name the spec's ID in the subject of every commit and the title of every PR that adds, changes or implements it, for example "Implement SPEC-001: task creation and completion times".
+9. Every change to the codebase is made by a spec. The codebase is `app/`, `Dockerfile`, `Dockerfile_generate`, `scripts/` and `requirements.txt`. Nothing in it changes unless a spec in `docs/specs/` describes the change:
+   - The spec PR is merged to `master` first, with status `draft`.
+   - The implementation branch is created from `master` after that merge. Its PR names the spec ID in the commit subjects, the PR title and the PR body.
+   - The implementation PR sets the spec's status and version as rules 4 and 5 say.
+   - If a change has no spec, write the spec first. Do not change the code without one.
+   - Changes to `docs/` and `CLAUDE.md` do not need a spec.
