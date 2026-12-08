@@ -102,7 +102,7 @@ async def todo_add(request: Request, task: str = Form(...),
         return await render_index(request, database, limit=5, skip=0,
             error=TASK_TOO_LONG_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST)
-    todo = models.Todo(task=task)
+    todo = models.Todo(title=task)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
     await database.commit()
@@ -114,7 +114,7 @@ async def todo_generate(request: Request, database: AsyncSession = Depends(get_d
     """
     tasks = random.sample(RANDOM_TASKS, 10)
     logger.info(f"Generating random todos: {tasks}")
-    database.add_all([models.Todo(task=task) for task in tasks])
+    database.add_all([models.Todo(title=task) for task in tasks])
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
@@ -140,12 +140,12 @@ async def todo_edit(
     todo = await database.get(models.Todo, todo_id)
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
-        shown = {"id": todo_id, "task": todo.task, "completed": completed, "tag": tag}
+        shown = {"id": todo_id, "title": todo.title, "completed": completed, "tag": tag}
         return templates.TemplateResponse(request, "edit.html",
             {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
             status_code=status.HTTP_400_BAD_REQUEST)
     logger.info(f"Editting todo: {todo}")
-    todo.task = task
+    todo.title = task
     if completed and not todo.completed:
         todo.completed_at = models.utc_now()
     elif not completed:
