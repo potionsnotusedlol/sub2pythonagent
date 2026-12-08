@@ -64,7 +64,7 @@ Verify in Docker, with the run command from `CLAUDE.md` on a copy of `data/`, so
 
 - [ ] On an empty `data/` folder, startup creates `todos` with a `title` column and no `task` column.
 - [ ] On a database with the pre-SPEC-001 columns and some rows, startup renames `task` to `title`, adds `created_at` and `completed_at`, and every row keeps its text, `completed` and `tag`.
-- [ ] On a database with the SPEC-004 columns (`task`, `created_at`, `completed_at`) and some rows, startup renames `task` to `title`, and every row keeps all its values, including the timestamps.
+- [ ] On a database with the current columns (`id`, `task`, `completed`, `tag`, `created_at`, `completed_at`) and some rows, startup renames `task` to `title`, and every row keeps all its values, including the timestamps.
 - [ ] A second startup on a renamed database logs no error and changes no rows.
 - [ ] `POST /add` with `task=<text>` returns `303`, and the new text shows on the list page.
 - [ ] `POST /edit/{id}` with `task=<text>` changes the text shown on the list page and on the edit page.
