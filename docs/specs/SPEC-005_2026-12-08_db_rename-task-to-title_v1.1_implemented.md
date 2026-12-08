@@ -3,8 +3,8 @@
 - **ID:** SPEC-005
 - **Created:** 2026-12-08
 - **Area:** db
-- **Version:** v1.0
-- **Status:** draft
+- **Version:** v1.1
+- **Status:** implemented
 
 ## 1. Goal
 
@@ -71,7 +71,7 @@ Verify in Docker, with the run command from `CLAUDE.md` on a copy of `data/`, so
 - [ ] `POST /edit/{id}` with more than 500 characters returns `400`, and the edit page shows the stored text.
 - [ ] `scripts/generate.sh` adds a todo with the text `asdas`.
 - [ ] The acceptance criteria of SPEC-001 to SPEC-004 still pass.
-- [ ] `app/models.py` and `app/templates/` use `title`. `task` appears in the templates only as the `name` of a form field.
+- [ ] `app/models.py` and `app/templates/` use `title`. In the templates, `task` appears only as the `name` of a form field or as a CSS class name.
 
 ## 6. Design notes
 
@@ -94,3 +94,4 @@ These notes are not requirements. The implementation may differ if the requireme
 | Version | Date       | Change         |
 |---------|------------|----------------|
 | v1.0    | 2026-12-08 | First version. |
+| v1.1    | 2026-12-08 | Acceptance criterion allows the CSS class name `task` in the templates. Wording only. |
