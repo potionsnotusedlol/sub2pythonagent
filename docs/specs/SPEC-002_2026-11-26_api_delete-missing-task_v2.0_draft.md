@@ -3,8 +3,8 @@
 - **ID:** SPEC-002
 - **Created:** 2026-11-26
 - **Area:** api
-- **Version:** v1.0
-- **Status:** implemented
+- **Version:** v2.0
+- **Status:** draft
 
 ## 1. Goal
 
@@ -59,3 +59,4 @@ When the task is missing, the database is not modified: no row is deleted and no
 | Version | Date       | Change         |
 |---------|------------|----------------|
 | v1.0    | 2026-11-26 | First version. |
+| v2.0    | 2026-12-08 | Deleting moves from `GET` to `POST /delete/{todo_id}`. `GET` no longer deletes and returns `405`. |
