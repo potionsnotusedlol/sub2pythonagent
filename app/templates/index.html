@@ -36,6 +36,9 @@
                 </div>
                 <small>
                     <a href="edit/{{ todo.id }}">Редактировать</a>
+                    <form action="/toggle/{{ todo.id }}" method="post" style="display:inline">
+                        <button type="submit" class="toggle">{% if todo.completed %}Не выполнено{% else %}Выполнено{% endif %}</button>
+                    </form>
                     <form action="/delete/{{ todo.id }}" method="post" style="display:inline">
                         <button type="submit">Удалить</button>
                     </form>
