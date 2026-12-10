@@ -12,7 +12,7 @@ Using local machine to launch the application is not allowed, use Docker only.
 
 ## Git workflow
 
-1. Never commit to `master`. Before creating a branch, open an issue that describes the task (`gh issue create`). Each task gets its own branch, named `<prefix><issue-number>-<short-kebab-name>`, for example `feature/12-task-length-limit`. The prefix matches the commit type:
+1. Never commit to `master`. Before creating a branch, open an issue that describes the task (`gh issue create --assignee @me`, so the issue is assigned to you). Each task gets its own branch, named `<prefix><issue-number>-<short-kebab-name>`, for example `feature/12-task-length-limit`. The prefix matches the commit type:
    - `feat` → `feature/`
    - `fix` → `fix/`
    - `chore` → `chore/`
@@ -24,7 +24,7 @@ Using local machine to launch the application is not allowed, use Docker only.
 4. Before committing code changes, verify them in Docker (see the Docker rule above).
 5. Commit messages use the conventional format `<type>(<scope>): <imperative description>`, with the type one of `feat`, `fix`, `chore`, `docs`, `refactor`, `test`. The scope is optional, for example `api`, `ui`, `db` or `docker`. The subject is 72 characters or fewer. Then a body that says what changed and why. End with `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`, using the model you are running as.
 6. Push with `git push -u origin <feature-branch>`. Never force-push or rewrite pushed commits.
-7. Open the PR ready for review with `gh pr create --base <parent-branch> --head <feature-branch>`, without `--draft`, so the user can review and merge it without extra steps. The base is the recorded parent, not always `master`. Push the parent first if it is not on origin. If a PR was opened as a draft, run `gh pr ready <number>`.
+7. Open the PR as a draft when the work starts: `gh pr create --draft --base <parent-branch> --head <feature-branch>`. The base is the recorded parent, not always `master`. Push the parent first if it is not on origin. When the work is done, run `gh pr ready <number>` so the PR is ready for review, and the user can review and merge it without extra steps.
 8. PR title: conventional format `<type>(<scope>): <summary>`, the same type as the branch. PR body starts with `Closes #<issue>` on its own line, so GitHub closes the issue when the PR is merged. Then what changed, why, and anything a reviewer should know. End it with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 9. If a PR already exists for the branch, push the new commits and report its URL. Do not open a second PR.
 10. If `gh` is missing or not logged in, push the branch and give the user this compare link, to open the draft by hand and choose "Create draft pull request": `https://github.com/<owner>/<repo>/compare/<parent-branch>...<feature-branch>?expand=1`.
@@ -88,8 +88,8 @@ Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/co
 
 8. Name the spec's ID in the subject of every commit and the title of every PR that adds, changes or implements it, for example "Implement SPEC-001: task creation and completion times".
 9. Every change to the codebase is made by a spec. The codebase is `app/`, `Dockerfile`, `Dockerfile_generate`, `scripts/` and `requirements.txt`. Nothing in it changes unless a spec in `docs/specs/` describes the change:
-   - The spec PR is merged to `master` first, with status `draft`.
-   - The implementation branch is created from `master` after that merge. Its PR names the spec ID in the commit subjects, the PR title and the PR body.
-   - The implementation PR sets the spec's status and version as rules 4 and 5 say.
+   - The spec and the code of one task live in the same feature branch, the one from rule 1. There is no separate spec branch and no separate spec PR.
+   - The first commit of the branch adds the spec with status `draft`. Code commits come after it. The commit subjects, the PR title and the PR body name the spec ID.
+   - When the code is done, the spec's status and version are set as rules 4 and 5 say, in the same branch.
    - If a change has no spec, write the spec first. Do not change the code without one.
    - Changes to `docs/` and `CLAUDE.md` do not need a spec.
