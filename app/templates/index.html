@@ -6,9 +6,27 @@
         {% if value %}<time datetime="{{ value.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ value.strftime('%d.%m.%Y, %H:%M') }} UTC</time>{% else %}—{% endif %}
     {%- endmacro %}
 
+    {% if participant_summary %}
+        <h2>Выполненные задачи по участникам</h2>
+        <ul>
+            {% for full_name, completed_count in participant_summary %}
+                <li>{{ full_name }} — {{ completed_count }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
     <form action="/add" method="post">
         {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
         <textarea name="task" rows="5" placeholder="Введите задачу"></textarea>
+        {% if participants %}
+            <label for="author-id">Автор задачи</label>
+            <select id="author-id" name="author_id">
+                <option value="">Не указан</option>
+                {% for participant_id, full_name in participants.items() %}
+                    <option value="{{ participant_id }}">{{ full_name }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
         <button type="submit">Добавить</button>
     </form>
 
