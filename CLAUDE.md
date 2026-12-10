@@ -12,7 +12,7 @@ Using local machine to launch the application is not allowed, use Docker only.
 
 ## Git workflow
 
-1. Never commit to `master`. Before creating a branch, open an issue that describes the task (`gh issue create --assignee @me`, so the issue is assigned to you). Each task gets its own branch, named `<prefix><issue-number>-<short-kebab-name>`, for example `feature/12-task-length-limit`. The prefix matches the commit type:
+1. Never commit to `master`. Before creating a branch, open an issue that describes the task (`gh issue create --assignee @me`, so the issue is assigned to you). Issues are only for tasks that change the project. Do not open an issue for a review request or any other review step: request review on the PR and handle requested changes there. Each task gets its own branch, named `<prefix><issue-number>-<short-kebab-name>`, for example `feature/12-task-length-limit`. The prefix matches the commit type:
    - `feat` → `feature/`
    - `fix` → `fix/`
    - `chore` → `chore/`
