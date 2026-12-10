@@ -1,0 +1,3 @@
+{% macro local_time(value) -%}
+    {% if value %}<time datetime="{{ value.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ value.strftime('%d.%m.%Y, %H:%M') }} UTC</time>{% else %}—{% endif %}
+{%- endmacro %}
