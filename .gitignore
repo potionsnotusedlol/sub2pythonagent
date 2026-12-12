@@ -2,3 +2,4 @@ app/__pycache__/
 data/db.sqlite
 venv/
 .DS_Store
+AGENTS.md
