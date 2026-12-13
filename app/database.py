@@ -1,50 +1,51 @@
-"""Database for todo
-"""
+"""PostgreSQL connection and task table initialization."""
 import os
+from functools import lru_cache
 
-from sqlalchemy import inspect, text
+from sqlalchemy import URL, inspect, text
+from sqlalchemy.schema import CreateColumn
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from models import Base
 
-DB_PATH = "../data"
-DB_URL = f"sqlite+aiosqlite:///{DB_PATH}/db.sqlite"
 
-ENGINE = create_async_engine(DB_URL)
-SESSIONLOCAL = async_sessionmaker(bind=ENGINE, autoflush=False, expire_on_commit=False)
+@lru_cache(maxsize=1)
+def get_engine():
+    """Create the engine only when the configured database is actually used."""
+    url = URL.create(
+        "postgresql+asyncpg",
+        username=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        host=os.environ.get("POSTGRES_HOST", "db"),
+        database=os.environ["POSTGRES_DB"],
+    )
+    return create_async_engine(url, pool_pre_ping=True)
+
+
+def upgrade_todos(connection):
+    table = Base.metadata.tables["todos"]
+    names = {col["name"] for col in inspect(connection).get_columns(table.name)}
+    if "task" in names and "title" not in names:
+        connection.execute(text("ALTER TABLE todos RENAME COLUMN task TO title"))
+        names.add("title")
+    for column in table.columns:
+        if column.name in names:
+            continue
+        if not column.nullable:
+            raise RuntimeError(f"Explicit migration required for todos.{column.name}")
+        definition = CreateColumn(column).compile(dialect=connection.dialect)
+        connection.exec_driver_sql(f"ALTER TABLE todos ADD COLUMN {definition}")
+
 
 async def init_db():
-    """Init database, create all models as tables, rename task to title and add missing columns
-    """
-    if not os.path.exists(DB_PATH):
-        os.mkdir(DB_PATH)
-
-    async with ENGINE.begin() as connection:
+    async with get_engine().begin() as connection:
+        # Serialize schema checks across simultaneous application starts.
+        await connection.execute(text("SELECT pg_advisory_xact_lock(hashtext('todo.init_db'))"))
         await connection.run_sync(Base.metadata.create_all)
-        await connection.run_sync(rename_task_column)
-        await connection.run_sync(add_missing_columns)
-
-
-def rename_task_column(connection):
-    """Rename the todos column task to title, for a database created before the rename
-    """
-    existing = {column["name"] for column in inspect(connection).get_columns("todos")}
-    if "task" in existing and "title" not in existing:
-        connection.execute(text("ALTER TABLE todos RENAME COLUMN task TO title"))
-
-
-def add_missing_columns(connection):
-    """Add model columns that an existing todos table does not have yet
-    """
-    existing = {column["name"] for column in inspect(connection).get_columns("todos")}
-    for column in Base.metadata.tables["todos"].columns:
-        if column.name not in existing:
-            column_type = column.type.compile(dialect=connection.dialect)
-            connection.execute(text(f"ALTER TABLE todos ADD COLUMN {column.name} {column_type}"))
+        await connection.run_sync(upgrade_todos)
 
 
 async def get_db():
-    """Create session for each request
-    """
-    async with SESSIONLOCAL() as database:
+    sessions = async_sessionmaker(get_engine(), autoflush=False, expire_on_commit=False)
+    async with sessions() as database:
         yield database
