@@ -4,7 +4,7 @@
 - **Created:** 2026-12-10
 - **Area:** ui
 - **Version:** v1.0
-- **Status:** draft
+- **Status:** implemented
 - **Issue:** [#81](https://github.com/potionsnotusedlol/sub2pythonagent/issues/81)
 
 ## 1. Goal
