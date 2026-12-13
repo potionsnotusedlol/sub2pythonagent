@@ -1,6 +1,7 @@
 """Main of todo app
 """
 import math
+import os
 import random
 from contextlib import asynccontextmanager
 
@@ -82,6 +83,12 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         status_code=status_code)
 
 @app.get("/")
+async def root(request: Request):
+    query = request.url.query
+    return RedirectResponse(url=f"/list?{query}" if query else "/list", status_code=307)
+
+
+@app.get("/list")
 async def home(request: Request, database: AsyncSession = Depends(get_db),
     limit: int = 5, skip: int = 0):
     """Main page with todo list
@@ -204,3 +211,13 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.get("/visualize")
+async def visualization(request: Request):
+    image_url = os.getenv("TODO_VISUALIZATION_URL")
+    if not image_url:
+        # The optional PNG provider (#98) must use a separate path from this HTML page.
+        image_url = next((route.path for route in app.routes
+                          if route.path == "/visualize.png" and "GET" in route.methods), None)
+    return templates.TemplateResponse(request, "visualize.html", {"image_url": image_url})
