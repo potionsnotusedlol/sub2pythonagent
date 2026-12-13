@@ -91,6 +91,7 @@ async def home(request: Request, database: AsyncSession = Depends(get_db),
 
 @app.post("/add")
 async def todo_add(request: Request, task: str = Form(...),
+        tag: models.Tags = Form(models.Tags.plans),
         database: AsyncSession = Depends(get_db)):
     """Add new todo
     """
@@ -102,7 +103,7 @@ async def todo_add(request: Request, task: str = Form(...),
         return await render_index(request, database, limit=5, skip=0,
             error=TASK_TOO_LONG_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST)
-    todo = models.Todo(title=task)
+    todo = models.Todo(title=task, tag=tag.value)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
     await database.commit()
