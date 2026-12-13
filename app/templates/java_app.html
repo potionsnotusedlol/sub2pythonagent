@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h2>Java-приложение</h2>
+    {% if url %}
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">Открыть в новой вкладке</a>
+        <iframe src="{{ url }}" title="Java-приложение" width="100%" height="600"></iframe>
+    {% else %}
+        <p>Адрес приложения пока не задан.</p>
+    {% endif %}
+{% endblock content %}
