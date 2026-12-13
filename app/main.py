@@ -51,7 +51,7 @@ PARTICIPANTS = json.loads(os.environ.get("TODO_PARTICIPANTS", "{}"))
 if not isinstance(PARTICIPANTS, dict) or any(
         not participant_id.strip() or not isinstance(full_name, str) or not full_name.strip()
         for participant_id, full_name in PARTICIPANTS.items()):
-    raise ValueError("TODO_PARTICIPANTS must map non-empty participant IDs to full names")
+    raise ValueError("TODO_PARTICIPANTS must map non-empty participant IDs to non-empty full names")
 
 
 @asynccontextmanager
