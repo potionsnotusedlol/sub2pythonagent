@@ -1,10 +1,7 @@
 {% extends 'base.html' %}
+{% from 'task_times.html' import local_time %}
 
 {% block content %}
-
-    {% macro local_time(value) -%}
-        {% if value %}<time datetime="{{ value.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ value.strftime('%d.%m.%Y, %H:%M') }} UTC</time>{% else %}—{% endif %}
-    {%- endmacro %}
 
     <form action="/add" method="post">
         {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}

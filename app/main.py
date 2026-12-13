@@ -141,7 +141,8 @@ async def todo_edit(
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
         shown = {"id": todo_id, "title": todo.title, "details": todo.details,
-                 "completed": completed, "tag": tag}
+                 "completed": completed, "tag": tag,
+                 "created_at": todo.created_at, "completed_at": todo.completed_at}
         return templates.TemplateResponse(request, "edit.html",
             {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
             status_code=status.HTTP_400_BAD_REQUEST)
