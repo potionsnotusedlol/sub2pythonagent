@@ -1,6 +1,8 @@
 """Main of todo app
 """
 import math
+import os
+from urllib.parse import urlsplit
 import random
 from contextlib import asynccontextmanager
 
@@ -204,3 +206,17 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.get("/java-app")
+async def java_app(request: Request):
+    url = os.getenv("TODO_JAVA_APP_URL", "").strip()
+    try:
+        target = urlsplit(url)
+        if (target.scheme not in ("https", "http") or not target.hostname
+                or target.port == 0 or target.username is not None
+                or any(char.isspace() for char in target.netloc)):
+            url = None
+    except ValueError:
+        url = None
+    return templates.TemplateResponse(request, "java_app.html", {"url": url})
