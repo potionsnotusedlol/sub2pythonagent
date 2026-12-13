@@ -19,6 +19,23 @@
         document.querySelectorAll("time[datetime]").forEach(function (el) {
             el.textContent = new Date(el.getAttribute("datetime")).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
         });
+        document.addEventListener("submit", function (event) {
+            const form = event.target;
+            const action = event.submitter?.getAttribute("formaction") || form.action;
+            const path = new URL(action, document.baseURI).pathname;
+            let question;
+            if (/^\/delete\/\d+$/.test(path)) {
+                question = "Удалить задачу?";
+            } else if (path === "/import_issues") {
+                question = "Импортировать задачи из проекта?";
+            } else if (["/import", "/import_excel", "/import_xlsx"].includes(path) ||
+                       event.submitter?.dataset.import === "xlsx") {
+                question = "Импортировать задачи из Excel?";
+            }
+            if (question && !window.confirm(question)) {
+                event.preventDefault();
+            }
+        });
     </script>
 </body>
 </html>
