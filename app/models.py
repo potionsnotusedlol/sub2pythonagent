@@ -10,7 +10,7 @@ Base = declarative_base()
 
 
 def utc_now():
-    """Current UTC time as a naive datetime, which SQLite stores as UTC
+    """Current UTC time as a naive datetime, stored without timezone information
     """
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
