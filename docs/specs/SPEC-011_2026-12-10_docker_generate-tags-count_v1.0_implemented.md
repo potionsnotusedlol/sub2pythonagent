@@ -4,7 +4,7 @@
 - **Created:** 2026-12-10
 - **Area:** docker
 - **Version:** v1.0
-- **Status:** draft
+- **Status:** implemented
 - **Issue:** [#83](https://github.com/potionsnotusedlol/sub2pythonagent/issues/83)
 
 ## 1. Goal
