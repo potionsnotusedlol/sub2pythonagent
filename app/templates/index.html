@@ -19,6 +19,11 @@
 
     <br>
     <h2>Задачи</h2>
+    <form method="get" action="/">
+        <label for="limit">Задач на странице</label>
+        <input id="limit" type="number" name="limit" value="{{ limit }}" min="1" required>
+        <button type="submit">Применить</button>
+    </form>
 
     <div>
         {% for todo in todos %}
