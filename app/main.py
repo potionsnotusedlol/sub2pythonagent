@@ -1,6 +1,12 @@
 """Main of todo app
 """
 import math
+import re
+from io import BytesIO
+
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+from starlette.concurrency import run_in_threadpool
 import random
 from contextlib import asynccontextmanager
 
@@ -8,7 +14,7 @@ from loguru import logger
 
 from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -204,3 +210,48 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+EXPORT_COLUMNS = ("id", "title", "details", "completed", "tag", "created_at", "completed_at")
+INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def build_workbook(todos):
+    # Validate before opening a streaming worksheet. openpyxl silently truncates long strings.
+    for todo in todos:
+        for column, value in zip(EXPORT_COLUMNS, todo):
+            if not isinstance(value, str):
+                continue
+            if len(value) > 32767 or INVALID_XML.search(value):
+                raise HTTPException(
+                    422, f"Задача {todo.id}, поле {column}: для XLSX допустимо до 32767 "
+                    "символов без запрещённых в XML знаков."
+                )
+
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet("Задачи")
+    sheet.append(EXPORT_COLUMNS)
+    for todo in todos:
+        row = []
+        for value in todo:
+            cell = WriteOnlyCell(sheet, value=value)
+            if isinstance(value, str):
+                # Task text, including a leading "=", is always literal.
+                cell.data_type = "s"
+            row.append(cell)
+        sheet.append(row)
+    buffer = BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
+@app.get("/export.xlsx")
+async def export_tasks(database: AsyncSession = Depends(get_db)):
+    todo = models.Todo
+    rows = await database.execute(select(
+        todo.id, todo.title, todo.details, todo.completed, todo.tag,
+        todo.created_at, todo.completed_at,
+    ).order_by(todo.id))
+    data = await run_in_threadpool(build_workbook, rows.all())
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="todos.xlsx"'})
