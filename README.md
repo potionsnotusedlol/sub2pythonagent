@@ -99,3 +99,11 @@ docker run --rm --network host 2024-4-06-lr1-generate 10
 ### Зависимости
 
 - [#41](https://github.com/potionsnotusedlol/sub2pythonagent/issues/41) — у `python-multipart==0.0.10` 8 опубликованных уязвимостей (в их числе DoS, CVE-2024-53981), все закрыты в 0.0.31. У `Jinja2==3.1.4` две уязвимости в песочнице Jinja, которой приложение не пользуется. Источник — GitHub Advisory Database на 05.12.2026; эксплуатация не проверялась, транзитивные зависимости не смотрели.
+
+### Импорт Issue
+
+На /import_issues укажите HTTPS-адрес проекта и токен с правами чтения API.
+Разрешён gitlab.com. Для GitWork с совместимым GitLab API v4 передайте
+в docker run список доверенных серверов, например
+-e TODO_GITLAB_HOSTS=gitlab.com,gitwork.example.org.
+Каждый запуск создаёт новые задачи. Описания ограничены 500 символами.
