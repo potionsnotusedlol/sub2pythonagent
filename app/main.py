@@ -1,6 +1,7 @@
 """Main of todo app
 """
 import math
+from datetime import date, datetime, time, timedelta
 import random
 from contextlib import asynccontextmanager
 
@@ -67,17 +68,32 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    count = await database.scalar(select(func.count()).select_from(models.Todo))
+    try:
+        start = date.fromisoformat(request.query_params["from"]) if request.query_params.get("from") else None
+        end = date.fromisoformat(request.query_params["to"]) if request.query_params.get("to") else None
+    except ValueError as error_date:
+        raise HTTPException(422, "Некорректная дата") from error_date
+    if not start:
+        start, end = end, None
+    if end and end < start:
+        raise HTTPException(422, "Дата окончания раньше начала")
+    filters = []
+    if start:
+        filters.append(models.Todo.created_at >= datetime.combine(start, time.min))
+    if end and end < date.max:
+        filters.append(models.Todo.created_at < datetime.combine(end + timedelta(days=1), time.min))
+    count = await database.scalar(select(func.count()).select_from(models.Todo).where(*filters))
     pages = math.ceil(count / limit)
 
     if skip > pages:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
     todos = (await database.scalars(
-        select(models.Todo).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
+        select(models.Todo).where(*filters).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
     )).all()
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
+         "start": start, "end": end,
          "error": error},
         status_code=status_code)
 
