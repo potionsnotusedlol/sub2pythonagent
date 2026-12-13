@@ -2,6 +2,7 @@ FROM 2024-4-06-lr1
 
 RUN apt-get update && apt-get install curl -y && rm -rf /var/lib/apt/lists/*
 
-COPY scripts /code/scripts
+COPY --chmod=755 scripts/generate.sh /code/scripts/generate.sh
+RUN sed -i 's/\r$//' /code/scripts/generate.sh
 
 ENTRYPOINT ["/code/scripts/generate.sh"]
