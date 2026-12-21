@@ -23,7 +23,7 @@
     <div>
         {% for todo in todos %}
             <div class="task">
-                <small>ID {{ todo.id }}</small>
+                <small>№{{ page * limit + loop.index }} · ID {{ todo.id }}</small>
                 <input type="hidden" name="todo_ids" value="{{ todo.id }}" form="delete-page">
                 <div>
                     {% if todo.completed %}
@@ -62,7 +62,7 @@
     Страницы:
         {% for i in range(pages) %}
             <a rel={{ i }} {% if i == page %}style="color:red;"{% endif %}
-                href="/?limit={{ limit }}&skip={{ i }}">{{ i }}</a>
+                href="{{ request.url.include_query_params(limit=limit, skip=i) }}">{{ i }}</a>
         {% endfor %}
     </div>
 

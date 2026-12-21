@@ -1,14 +1,23 @@
-<details>
+<details class="bulk">
     <summary>Массовое удаление</summary>
-    <p>Действие затронет все страницы. Отменить удаление нельзя.</p>
-    <form action="/delete-range" method="post">
-        <label>С ID <input type="number" min="1" name="first" required></label>
-        <label>По ID включительно <input type="number" min="1" name="last" required></label>
-        <label><input type="checkbox" name="confirm" required> Подтверждаю удаление диапазона</label>
-        <button type="submit">Удалить диапазон</button>
-    </form>
-    <form action="/delete-all" method="post">
-        <label><input type="checkbox" name="confirm" required> Подтверждаю удаление всех задач</label>
-        <button type="submit">Удалить все задачи</button>
+    <p>Обе границы включены. Диапазон учитывает фильтры на всех страницах.</p>
+    {% for mode, label in [('id', 'По ID'), ('position', 'По номеру в списке'), ('date', 'По дате создания (UTC)')] %}
+        <form action="/bulk-delete?{{ request.url.query }}" method="post">
+            <fieldset>
+                <legend>{{ label }}</legend>
+                <input type="hidden" name="mode" value="{{ mode }}">
+                {% for name, caption in [('first', 'От'), ('last', 'До')] %}
+                    <label>{{ caption }}
+                        <input name="{{ name }}" required
+                               {% if mode == 'date' %}type="date"{% else %}type="number" min="1"{% endif %}>
+                    </label>
+                {% endfor %}
+                <button>Проверить диапазон</button>
+            </fieldset>
+        </form>
+    {% endfor %}
+    <form action="/bulk-delete?{{ request.url.query }}" method="post">
+        <input type="hidden" name="mode" value="all">
+        <button>Проверить все задачи без учёта фильтров</button>
     </form>
 </details>
