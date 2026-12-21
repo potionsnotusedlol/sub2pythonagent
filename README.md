@@ -99,3 +99,25 @@ docker run --rm --network host 2024-4-06-lr1-generate 10
 ### Зависимости
 
 - [#41](https://github.com/potionsnotusedlol/sub2pythonagent/issues/41) — у `python-multipart==0.0.10` 8 опубликованных уязвимостей (в их числе DoS, CVE-2024-53981), все закрыты в 0.0.31. У `Jinja2==3.1.4` две уязвимости в песочнице Jinja, которой приложение не пользуется. Источник — GitHub Advisory Database на 05.12.2026; эксплуатация не проверялась, транзитивные зависимости не смотрели.
+
+### Клиент Java-приложения
+
+Внутри асинхронного обработчика передайте полный URL коллекции из конфигурации сервера.
+Для #110 можно передать именованные аргументы `page` и `limit`.
+Пример вызова из приложения в Docker
+
+```python
+import os
+import httpx
+from java_client import JavaClient
+
+async with httpx.AsyncClient(timeout=10) as session:
+    api = JavaClient(session, os.environ["TODO_JAVA_COLLECTION_URL"])
+    objects = await api.list_objects()
+    created = await api.add_object({"name": "Пример"})
+```
+
+GET принимает массив объектов или страницу с полем `content`. POST отправляет объект
+в формате JSON и возвращает созданный объект либо `None` при пустом ответе.
+Поля зависят от выбранного сервиса. При необходимости задайте авторизацию
+в сессии. Ошибки сети, HTTP и формата ответа приводят к `JavaServiceError`.
