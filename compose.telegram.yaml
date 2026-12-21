@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    entrypoint: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000",
+                 "--proxy-headers", "--forwarded-allow-ips", "*"]
+    volumes:
+      - tasks:/code/data
+  proxy:
+    image: caddy:2-alpine
+    depends_on:
+      - app
+    environment:
+      MINI_APP_DOMAIN: ${MINI_APP_DOMAIN:?Set MINI_APP_DOMAIN to the public DNS name}
+    ports:
+      - "${MINI_APP_BIND:-0.0.0.0}:80:80"
+      - "${MINI_APP_BIND:-0.0.0.0}:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  tasks:
+  certificates:
+  config:

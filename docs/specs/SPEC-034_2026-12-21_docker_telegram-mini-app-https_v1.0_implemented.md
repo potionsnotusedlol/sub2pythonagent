@@ -4,7 +4,7 @@
 - **Created:** 2026-12-21
 - **Area:** docker
 - **Version:** v1.0
-- **Status:** draft
+- **Status:** implemented
 - **Issue:** #78
 
 ## Requirements
