@@ -1,5 +1,6 @@
 """Main of todo app
 """
+from hashlib import file_digest
 import math
 import random
 from contextlib import asynccontextmanager
@@ -163,6 +164,31 @@ def save_image(source):
     return path.name
 
 
+def image_digest(name):
+    with (IMAGE_DIR / Path(name).name).open("rb") as source:
+        return file_digest(source, "sha256").hexdigest()
+
+
+async def matching_images(database, todo_id, digest):
+    # Old uploads predate image_hash. Cache their hashes on a successful edit.
+    candidates = await database.scalars(
+        select(models.Todo).where(
+            models.Todo.id != todo_id, models.Todo.image_path.is_not(None),
+            (models.Todo.image_hash == digest) | models.Todo.image_hash.is_(None)
+        ).order_by(models.Todo.id)
+    )
+    matches = []
+    for candidate in candidates:
+        try:
+            if candidate.image_hash is None:
+                candidate.image_hash = await run_in_threadpool(image_digest, candidate.image_path)
+            if candidate.image_hash == digest and (IMAGE_DIR / Path(candidate.image_path).name).is_file():
+                matches.append(candidate.id)
+        except FileNotFoundError:
+            continue
+    return matches
+
+
 @app.get("/image/{todo_id}")
 async def task_image(todo_id: int, database: AsyncSession = Depends(get_db)):
     todo = await database.get(models.Todo, todo_id)
@@ -223,11 +249,20 @@ async def todo_edit(
         replacement = await run_in_threadpool(save_image, image.file)
     try:
         if replacement:
+            digest = await run_in_threadpool(image_digest, replacement)
+            matches = await matching_images(database, todo_id, digest)
+            if matches:
+                remove_image(replacement)
+                return templates.TemplateResponse(
+                    request, "edit.html",
+                    {"todo": todo, "tags": models.Tags, "matches": matches,
+                     "error": "Изображение уже используется. Изменения не сохранены."},
+                    status_code=409)
             # Only replace the image we read. A concurrent edit may already own the row.
             changed = await database.scalar(
                 update(models.Todo)
                 .where(models.Todo.id == todo_id, models.Todo.image_path == previous)
-                .values(image_path=replacement)
+                .values(image_path=replacement, image_hash=digest)
                 .returning(models.Todo.id)
                 .execution_options(synchronize_session=False)
             )

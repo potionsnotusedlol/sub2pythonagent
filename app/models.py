@@ -29,6 +29,7 @@ class Todo(Base):
     title = Column(Text)
     details = Column(Text)
     image_path = Column(Text, nullable=True)
+    image_hash = Column(Text, nullable=True, index=True)
     completed = Column(Boolean, default=False)
     tag = Column(Text, default=Tags.plans)
     created_at = Column(DateTime, nullable=True, default=utc_now)
