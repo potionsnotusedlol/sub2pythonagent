@@ -1,4 +1,4 @@
-# SPEC-020: Add a page to display the Java application
+# SPEC-020: Display geometric objects from the participant's Java service
 
 - **ID:** SPEC-020
 - **Created:** 2026-12-10
@@ -7,32 +7,42 @@
 - **Status:** draft
 - **Issue:** [#91](https://github.com/potionsnotusedlol/sub2pythonagent/issues/91)
 
-## 1. Goal
+## Goal
 
-Implement a page that displays the Java application developed by one of the participants.
+Display the participant's geometric objects on a FastAPI page. See the
+[clarification in #77](https://github.com/potionsnotusedlol/sub2pythonagent/issues/77#issuecomment-7928444794).
 
-## 2. Requirements
+## Requirements
 
-1. The application provides a page for displaying the participant's Java application.
-2. The page makes the Java application accessible from the task application.
+1. Link the task list to GET /java-app and provide a return link.
+2. Use JavaClient from #144 (SPEC-033) for a read-only request to the
+   server-configured TODO_JAVA_COLLECTION_URL. Accept an array or a Spring
+   page with a content array. Never take the upstream URL from a form.
+3. Display each object's name or type, available ID and parameters.
+   Draw a schematic preview for supported shapes with valid dimensions.
+   Use escaped text for other objects, including unsupported shapes.
+4. Distinguish an empty collection from a failed request. Never substitute
+   sample data for a configured service. Without either URL, explicitly
+   label local examples. Preserve the existing optional TODO_JAVA_APP_URL
+   link and UI-only embedding when a browser URL is supplied.
+5. The proposed field names in README.md are provisional. Confirm them
+   against the participant's service before marking this spec implemented.
 
-## 3. Acceptance criteria
+## Acceptance criteria
 
-- [ ] A page for the Java application is available.
-- [ ] The participant's Java application is displayed or opened from that page.
+- [ ] The list links to the page and the return link resolves to home.
+- [ ] The same objects in a list and a content array render equivalently.
+- [ ] Unknown types and invalid dimensions retain their data without misleading drawings.
+- [ ] Examples, empty results and failures are clearly distinguishable.
+- [ ] The configured Java service returns objects that match the rendered data.
 
-## 4. Out of scope
+## Out of scope
 
-- Reimplementing the Java application.
-- Changing the Java application's internal functionality.
-- Adding other participant applications not named in the Issue.
-
-## 5. Details not specified by the Issue
-
-The issue summary does not provide the Java application's URL, delivery format, or integration method. The participant's application/interface must be supplied before implementation. This specification does not assume iframe embedding, proxying, or a particular deployment.
+Changing the Java application, creating records, deploying the service (#106)
+and adding API pagination controls (#110).
 
 ## Changelog
 
-| Version | Date       | Change         |
-|---------|------------|----------------|
-| v1.0    | 2026-12-10 | First version. |
+| Version | Date | Change |
+|---------|------|--------|
+| v1.0 | 2026-12-10 | First draft. Clarified the geometry view while #131 is open. |
