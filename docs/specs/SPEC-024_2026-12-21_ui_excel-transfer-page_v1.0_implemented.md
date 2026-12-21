@@ -9,7 +9,8 @@
 
 ## Requirements
 
-Collect the import and export actions on /excel so users can upload a workbook and download all tasks without leaving the browser.
+Collect the import and export actions on /export so users can upload a workbook and download all tasks without leaving the browser.
+Keep /excel as a compatibility route for links and uploads. The fixed footer link in #112 opens /export directly. The workbook download remains at /export.xlsx.
 
 ## Acceptance criteria
 

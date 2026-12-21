@@ -12,7 +12,7 @@
     {% elif imported is defined and imported is not none %}
         <p role="status">Добавлено задач: {{ imported }}</p>
     {% endif %}
-    <form method="post" action="/excel" enctype="multipart/form-data">
+    <form method="post" action="/export" enctype="multipart/form-data">
         <label>Файл XLSX <input type="file" name="file" accept=".xlsx" required></label>
         <button type="submit">Импортировать</button>
     </form>
