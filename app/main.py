@@ -54,7 +54,26 @@ async def lifespan(_app: FastAPI):
     yield
 
 # pylint: disable=invalid-name
-templates = Jinja2Templates(directory="templates")
+
+
+def footer_links(request):
+    """Expose optional pages only when their GET routes are installed."""
+    available = {route.path for route in request.app.routes
+                 if "GET" in (getattr(route, "methods", None) or ())}
+    pages = [
+        ("/excel", "Обмен с Excel"),
+        ("/export.xlsx", "Скачать XLSX"),
+        ("/import_log", "Журнал импорта"),
+        ("/import_issues", "Импорт задач проекта"),
+        ("/generator", "Генератор"),
+        ("/java-app", "Java-приложение"),
+        ("/login", "Войти"),
+        ("/register", "Регистрация"),
+    ]
+    return {"footer_pages": [(path, label) for path, label in pages if path in available]}
+
+
+templates = Jinja2Templates(directory="templates", context_processors=[footer_links])
 
 app = FastAPI(lifespan=lifespan)
 

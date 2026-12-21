@@ -19,6 +19,9 @@
         <a href="/">Список</a>
         <a href="/export">Экспорт</a>
         <a href="/visualize">Визуализация</a>
+        {% for path, label in footer_pages %}
+            <a href="{{ path }}">{{ label }}</a>
+        {% endfor %}
     </footer>
     <script>
         document.querySelectorAll("time[datetime]").forEach(function (el) {

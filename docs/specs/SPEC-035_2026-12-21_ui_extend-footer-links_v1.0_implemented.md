@@ -4,7 +4,7 @@
 - **Created:** 2026-12-21
 - **Area:** ui
 - **Version:** v1.0
-- **Status:** draft
+- **Status:** implemented
 - **Issue:** #76
 
 ## Requirements
@@ -13,7 +13,7 @@ Extend the shared footer with links to available navigation pages including /imp
 
 ## Acceptance criteria
 
-Check the list and edit pages, registered optional routes and missing routes. Ensure links resolve and appear only once.
+Check the list and edit pages, registered optional routes and missing routes. Ensure added links resolve and appear only once. Preserve the three fixed links from SPEC-008.
 
 ## Changelog
 
