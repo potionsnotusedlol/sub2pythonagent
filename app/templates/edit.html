@@ -14,6 +14,19 @@
         <label>Изображение (JPEG или PNG, до 20 Мп)
             <input type="file" name="image" accept="image/jpeg,image/png">
         </label>
+        {% if images %}
+            <fieldset>
+                <legend>Или выберите загруженное изображение</legend>
+                <label><input type="radio" name="reuse" value="" checked> Не копировать</label>
+                {% for id in images %}
+                    <label>
+                        <input type="radio" name="reuse" value="{{ id }}">
+                        <img loading="lazy" src="/image/{{ id }}" width="90" alt="Задача №{{ id }}">
+                        №{{ id }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+        {% endif %}
         <div class="task">
         <h2>Заголовок задачи</h2>
         </div>

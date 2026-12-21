@@ -200,14 +200,33 @@ async def task_image(todo_id: int, database: AsyncSession = Depends(get_db)):
     return FileResponse(path)
 
 
+async def edit_page(request, database, todo, error=None, status_code=200, matches=()):
+    images = await database.scalars(
+        select(models.Todo.id).where(models.Todo.image_path.is_not(None),
+                                     models.Todo.id != todo.id)
+        .order_by(models.Todo.id.desc())
+    )
+    return templates.TemplateResponse(
+        request, "edit.html",
+        {"todo": todo, "tags": models.Tags, "images": images.all(),
+         "error": error, "matches": matches}, status_code=status_code)
+
+
+def copy_image(name):
+    try:
+        with (IMAGE_DIR / Path(name).name).open("rb") as source:
+            return save_image(source)
+    except FileNotFoundError as error:
+        raise HTTPException(404, "Изображение больше недоступно") from error
+
+
 @app.get("/edit/{todo_id}")
 async def todo_get(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
-    """Get todo
-    """
     todo = await database.get(models.Todo, todo_id)
-    logger.info(f"Getting todo: {todo}")
-    logger.info(f"{todo.tag}")
-    return templates.TemplateResponse(request, "edit.html", {"todo": todo, "tags": models.Tags})
+    if todo is None:
+        raise HTTPException(404, "Task not found")
+    return await edit_page(request, database, todo)
+
 
 @app.post("/edit/{todo_id}")
 async def todo_edit(
@@ -217,6 +236,7 @@ async def todo_edit(
         completed: bool = Form(False),
         tag: str = Form(None),
         image: UploadFile | None = None,
+        reuse: int | None = Form(None, gt=0),
         database: AsyncSession = Depends(get_db)):
     """Edit todo
     """
@@ -227,9 +247,10 @@ async def todo_edit(
         # Keep the stored text in the form; the other fields show what was submitted
         shown = {"id": todo_id, "title": todo.title, "details": todo.details,
                  "completed": completed, "tag": tag, "image_path": todo.image_path}
-        return templates.TemplateResponse(request, "edit.html",
-            {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
-            status_code=status.HTTP_400_BAD_REQUEST)
+        return await edit_page(request, database, shown, TASK_TOO_LONG_ERROR, 400)
+    if reuse is not None and image and image.filename:
+        return await edit_page(request, database, todo,
+                               "Выберите один способ добавления изображения", 400)
     logger.info(f"Editting todo: {todo}")
     todo.title = task
     # FastAPI reads an empty form field as missing (fastapi/dependencies/utils.py), so
@@ -245,19 +266,22 @@ async def todo_edit(
     todo.tag = tag
     previous = todo.image_path
     replacement = None
-    if image and image.filename:
+    if reuse is not None:
+        source = await database.get(models.Todo, reuse)
+        if not source or not source.image_path or reuse == todo_id:
+            return await edit_page(request, database, todo, "Изображение недоступно", 404)
+        replacement = await run_in_threadpool(copy_image, source.image_path)
+    elif image and image.filename:
         replacement = await run_in_threadpool(save_image, image.file)
     try:
         if replacement:
             digest = await run_in_threadpool(image_digest, replacement)
-            matches = await matching_images(database, todo_id, digest)
+            matches = [] if reuse else await matching_images(database, todo_id, digest)
             if matches:
                 remove_image(replacement)
-                return templates.TemplateResponse(
-                    request, "edit.html",
-                    {"todo": todo, "tags": models.Tags, "matches": matches,
-                     "error": "Изображение уже используется. Изменения не сохранены."},
-                    status_code=409)
+                return await edit_page(
+                    request, database, todo,
+                    "Изображение уже используется. Выберите его из списка ниже.", 409, matches)
             # Only replace the image we read. A concurrent edit may already own the row.
             changed = await database.scalar(
                 update(models.Todo)
