@@ -204,3 +204,26 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.post("/delete-range")
+async def delete_range(request: Request, first: int = Form(..., ge=1, le=2**63 - 1),
+                       last: int = Form(..., ge=1, le=2**63 - 1), confirm: bool = Form(False),
+                       database: AsyncSession = Depends(get_db)):
+    if first > last:
+        return await render_index(request, database, 5, 0,
+                                  error="Начальный ID больше конечного", status_code=400)
+    if not confirm:
+        raise HTTPException(400, "Подтвердите удаление диапазона")
+    await database.execute(delete(models.Todo).where(models.Todo.id.between(first, last)))
+    await database.commit()
+    return RedirectResponse(url=app.url_path_for("home"), status_code=303)
+
+
+@app.post("/delete-all")
+async def delete_all(confirm: bool = Form(False), database: AsyncSession = Depends(get_db)):
+    if not confirm:
+        raise HTTPException(400, "Подтвердите удаление всех задач")
+    await database.execute(delete(models.Todo))
+    await database.commit()
+    return RedirectResponse(url=app.url_path_for("home"), status_code=303)

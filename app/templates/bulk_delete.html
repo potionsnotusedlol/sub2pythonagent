@@ -1,0 +1,14 @@
+<details>
+    <summary>Массовое удаление</summary>
+    <p>Действие затронет все страницы. Отменить удаление нельзя.</p>
+    <form action="/delete-range" method="post">
+        <label>С ID <input type="number" min="1" name="first" required></label>
+        <label>По ID включительно <input type="number" min="1" name="last" required></label>
+        <label><input type="checkbox" name="confirm" required> Подтверждаю удаление диапазона</label>
+        <button type="submit">Удалить диапазон</button>
+    </form>
+    <form action="/delete-all" method="post">
+        <label><input type="checkbox" name="confirm" required> Подтверждаю удаление всех задач</label>
+        <button type="submit">Удалить все задачи</button>
+    </form>
+</details>

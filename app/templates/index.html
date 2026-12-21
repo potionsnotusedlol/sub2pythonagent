@@ -23,6 +23,7 @@
     <div>
         {% for todo in todos %}
             <div class="task">
+                <small>ID {{ todo.id }}</small>
                 <input type="hidden" name="todo_ids" value="{{ todo.id }}" form="delete-page">
                 <div>
                     {% if todo.completed %}
@@ -65,4 +66,5 @@
         {% endfor %}
     </div>
 
+    {% if pages %}{% include "bulk_delete.html" %}{% endif %}
 {% endblock content %}
