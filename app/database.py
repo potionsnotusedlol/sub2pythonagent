@@ -22,6 +22,7 @@ async def init_db():
     async with ENGINE.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
         await connection.run_sync(rename_task_column)
+        await connection.run_sync(add_source)
         await connection.run_sync(add_missing_columns)
 
 
@@ -31,6 +32,13 @@ def rename_task_column(connection):
     existing = {column["name"] for column in inspect(connection).get_columns("todos")}
     if "task" in existing and "title" not in existing:
         connection.execute(text("ALTER TABLE todos RENAME COLUMN task TO title"))
+
+
+def add_source(connection):
+    if not inspect(connection).has_table("todos"):
+        return
+    if "source" not in {col["name"] for col in inspect(connection).get_columns("todos")}:
+        connection.execute(text("ALTER TABLE todos ADD COLUMN source VARCHAR(9) NOT NULL DEFAULT 'created'"))
 
 
 def add_missing_columns(connection):

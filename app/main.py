@@ -16,7 +16,7 @@ from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import init_db, get_db
@@ -97,6 +97,7 @@ async def home(request: Request, database: AsyncSession = Depends(get_db),
 
 @app.post("/add")
 async def todo_add(request: Request, task: str = Form(...),
+        generated: bool = Form(False),
         database: AsyncSession = Depends(get_db)):
     """Add new todo
     """
@@ -108,7 +109,8 @@ async def todo_add(request: Request, task: str = Form(...),
         return await render_index(request, database, limit=5, skip=0,
             error=TASK_TOO_LONG_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST)
-    todo = models.Todo(title=task)
+    source = models.Source.generated if generated else models.Source.created
+    todo = models.Todo(title=task, source=source)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
     await database.commit()
@@ -120,7 +122,7 @@ async def todo_generate(request: Request, database: AsyncSession = Depends(get_d
     """
     tasks = random.sample(RANDOM_TASKS, 10)
     logger.info(f"Generating random todos: {tasks}")
-    database.add_all([models.Todo(title=task) for task in tasks])
+    database.add_all([models.Todo(title=task, source=models.Source.generated) for task in tasks])
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
@@ -252,6 +254,12 @@ async def export_tasks(database: AsyncSession = Depends(get_db)):
         todo.id, todo.title, todo.details, todo.completed, todo.tag,
         todo.created_at, todo.completed_at,
     ).order_by(todo.id))
-    data = await run_in_threadpool(build_workbook, rows.all())
+    exported = rows.all()
+    data = await run_in_threadpool(build_workbook, exported)
+    ids = [row.id for row in exported]
+    for start in range(0, len(ids), 500):
+        await database.execute(update(todo).where(todo.id.in_(ids[start:start + 500]))
+                               .values(source=models.Source.exported))
+    await database.commit()
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="todos.xlsx"'})

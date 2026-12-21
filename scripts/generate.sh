@@ -12,4 +12,4 @@ curl -X 'POST' \
   "http://localhost:${PORT}/add" \
   -H 'accept: application/json' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  -d "task=$text"
+  -d "task=$text&generated=true"
