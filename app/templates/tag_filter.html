@@ -1,0 +1,16 @@
+<form action="/list" method="get">
+    <input type="hidden" name="limit" value="{{ limit }}">
+    <fieldset>
+        <legend>Типы задач</legend>
+        {% for tag in choices %}
+            <label>
+                <input type="checkbox" name="tag" value="{{ tag.value }}"
+                       {% if tag in selected %}checked{% endif %}>
+                {{ tag.value }}
+            </label>
+        {% endfor %}
+        <button type="submit">Показать</button>
+        <a href="/list?limit={{ limit }}">Сбросить</a>
+    </fieldset>
+</form>
+{% if selected and not todos %}<p>Нет задач выбранных типов.</p>{% endif %}

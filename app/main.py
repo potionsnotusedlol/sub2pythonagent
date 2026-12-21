@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import Query, FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -65,21 +65,22 @@ logger = logger.opt(colors=True)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 async def render_index(request: Request, database: AsyncSession, limit: int, skip: int,
-        error: str = None, status_code: int = status.HTTP_200_OK):
+        error: str = None, status_code: int = status.HTTP_200_OK, tags=()):
     """Render the main page with todo list, optionally with an error message
     """
-    count = await database.scalar(select(func.count()).select_from(models.Todo))
+    filters = [models.Todo.tag.in_(tags)] if tags else []
+    count = await database.scalar(select(func.count()).select_from(models.Todo).where(*filters))
     pages = math.ceil(count / limit)
 
     if skip > pages:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
     todos = (await database.scalars(
-        select(models.Todo).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
+        select(models.Todo).where(*filters).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
     )).all()
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
-         "error": error},
+         "error": error, "choices": models.Tags, "selected": tags},
         status_code=status_code)
 
 @app.get("/")
@@ -90,11 +91,12 @@ async def root(request: Request):
 
 @app.get("/list")
 async def home(request: Request, database: AsyncSession = Depends(get_db),
-    limit: int = 5, skip: int = 0):
+    limit: int = Query(5, ge=1), skip: int = Query(0, ge=0),
+    tag: list[models.Tags] = Query(default=[])):
     """Main page with todo list
     """
     logger.info("In home")
-    return await render_index(request, database, limit, skip)
+    return await render_index(request, database, limit, skip, tags=tag)
 
 @app.post("/add")
 async def todo_add(request: Request, task: str = Form(...),

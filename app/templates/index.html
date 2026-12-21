@@ -20,6 +20,7 @@
     <br>
     <p><a href="/visualize">Визуализация</a></p>
     <h2>Задачи</h2>
+    {% include "tag_filter.html" %}
 
     <div>
         {% for todo in todos %}
@@ -62,7 +63,7 @@
     Страницы:
         {% for i in range(pages) %}
             <a rel={{ i }} {% if i == page %}style="color:red;"{% endif %}
-                href="/list?limit={{ limit }}&skip={{ i }}">{{ i }}</a>
+                href="/list?limit={{ limit }}&amp;skip={{ i }}{% for tag in selected %}&amp;tag={{ tag.value|urlencode }}{% endfor %}">{{ i }}</a>
         {% endfor %}
     </div>
 
