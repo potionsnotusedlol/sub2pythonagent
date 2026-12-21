@@ -29,8 +29,8 @@
             } else if (path === "/import_issues") {
                 question = "Импортировать задачи из проекта?";
             } else if ((event.submitter?.getAttribute("formmethod") || form.method).toLowerCase() === "post" &&
-+                       (["/excel", "/import.xlsx", "/import", "/import_excel", "/import_xlsx"].includes(path) ||
-+                        event.submitter?.dataset.import === "xlsx")) {
+                        (["/export", "/excel", "/import.xlsx", "/import", "/import_excel", "/import_xlsx"].includes(path) ||
+                         event.submitter?.dataset.import === "xlsx")) {
                 question = "Импортировать задачи из Excel?";
             }
             if (question && !window.confirm(question)) {
