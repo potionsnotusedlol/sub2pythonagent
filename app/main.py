@@ -61,7 +61,6 @@ def footer_links(request):
     available = {route.path for route in request.app.routes
                  if "GET" in (getattr(route, "methods", None) or ())}
     pages = [
-        ("/excel", "Обмен с Excel"),
         ("/export.xlsx", "Скачать XLSX"),
         ("/import_log", "Журнал импорта"),
         ("/import_issues", "Импорт задач проекта"),

@@ -13,7 +13,7 @@ Extend the shared footer with links to available navigation pages including /imp
 
 ## Acceptance criteria
 
-Check the list and edit pages, registered optional routes and missing routes. Ensure added links resolve and appear only once. Preserve the three fixed links from SPEC-008.
+Check the list and edit pages, registered optional routes and missing routes. Ensure added links resolve and appear only once. Preserve the three fixed links from SPEC-008. Use /export for the Excel page without listing its /excel alias. Keep /export.xlsx as a distinct download.
 
 ## Changelog
 
