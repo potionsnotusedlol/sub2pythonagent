@@ -208,7 +208,7 @@ async def todo_delete_page(
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
 
-@app.get("/visualize")
+@app.get("/visualize.png")
 async def visualize(kind: str = "treemap", database: AsyncSession = Depends(get_db)):
     """Picture of the tasks: a treemap by tag, or a word cloud of the details
     """
