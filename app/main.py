@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import FastAPI, Request, Depends, Form, status, HTTPException, Query
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import init_db, get_db
+from geometry import geometry_context
 import models
 
 RANDOM_TASKS = [
@@ -237,3 +238,8 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.get("/java-app")
+async def java_app(request: Request, skip: int = Query(0, ge=0, le=2**31 - 1)):
+    return templates.TemplateResponse(request, "java_app.html", await geometry_context(skip))
