@@ -8,6 +8,25 @@ import httpx
 from models import Todo
 
 
+def has_next_page(response, page, count):
+    """Use only the page number, never send credentials to a Link URL."""
+    next_page = response.headers.get("X-Next-Page")
+    if next_page is None and "next" in response.links:
+        link = response.links["next"]["url"]
+        next_page = httpx.URL(link).params.get("page")
+        if not next_page:
+            raise ValueError
+    if next_page is None:
+        return count == 100
+    if next_page == "":
+        return False
+    if not count or next_page != str(page + 1):
+        raise ValueError
+    return True
+
+
+
+
 async def load_issues(url, token):
     allowed = os.getenv("TODO_GITLAB_HOSTS", "gitlab.com").lower().split(",")
     try:
@@ -24,6 +43,7 @@ async def load_issues(url, token):
         raise ValueError("Проверьте токен")
     endpoint = f"https://{project.netloc}/api/v4/projects/{quote(path, safe='')}/issues"
     tasks = []
+    seen_ids = set()
     page = 1
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
@@ -35,6 +55,13 @@ async def load_issues(url, token):
                 if not isinstance(issues, list):
                     raise ValueError
                 for issue in issues:
+                    if not isinstance(issue, dict):
+                        raise ValueError
+                    issue_id = issue.get("id")
+                    if issue_id is not None:
+                        if issue_id in seen_ids:
+                            raise ValueError
+                        seen_ids.add(issue_id)
                     created = datetime.fromisoformat(issue["created_at"])
                     if created.tzinfo is None or not isinstance(issue["title"], str):
                         raise ValueError
@@ -45,11 +72,8 @@ async def load_issues(url, token):
                         raise ValueError
                     tasks.append(Todo(title=issue["title"], details=details[:500],
                                       created_at=created.astimezone(timezone.utc).replace(tzinfo=None)))
-                next_page = result.headers.get("X-Next-Page")
-                if next_page == "" or (next_page is None and len(issues) < 100):
+                if not has_next_page(result, page, len(issues)):
                     return tasks
-                if next_page is not None and int(next_page) != page + 1:
-                    raise ValueError
                 page += 1
-    except (httpx.HTTPError, KeyError, TypeError, ValueError, OverflowError) as error:
+    except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError("Импорт не выполнен. Проверьте проект, доступ и ответ сервера.") from error
