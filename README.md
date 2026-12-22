@@ -107,3 +107,15 @@ docker run --rm --network host 2024-4-06-lr1-generate 10
 в docker run список доверенных серверов, например
 -e TODO_GITLAB_HOSTS=gitlab.com,gitwork.example.org.
 Каждый запуск создаёт новые задачи. Описания ограничены 500 символами.
+
+### Тесты редактирования и импорта
+
+Полный прогон требует код #90. Отсутствие GET или POST /import_issues приводит к ошибке.
+Для проверки только редактирования в отдельной ветке #85 выполните первую команду.
+Для приёмки обеих функций выполните вторую команду на сборке с #90.
+
+    docker run --rm --network none --entrypoint python 2024-4-06-lr1 -m unittest discover -s tests -k TaskTests -v
+
+    docker run --rm --network none --entrypoint python 2024-4-06-lr1 -m unittest discover -s tests -v
+
+Используются отдельная база в памяти и тестовые ответы GitLab.
