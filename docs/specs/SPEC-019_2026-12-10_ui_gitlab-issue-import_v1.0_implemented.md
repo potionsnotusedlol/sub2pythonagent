@@ -23,12 +23,12 @@ Create an `/import_issues` page that imports issues from a specified GitLab/GitW
 
 ## 3. Acceptance criteria
 
-- [ ] The `/import_issues` page is available.
-- [ ] The page accepts a project URL and GitLab token.
-- [ ] Issues from the specified project are converted into tasks.
-- [ ] The source issue title is used as the task title.
-- [ ] The source issue description is used as task details, keeping up to 500 characters.
-- [ ] The source issue creation date is used as the task creation date.
+- [x] The `/import_issues` page is available.
+- [x] The page accepts a project URL and GitLab token.
+- [x] Issues from the specified project are converted into tasks.
+- [x] The source issue title is used as the task title.
+- [x] The source issue description is used as task details, keeping up to 500 characters.
+- [x] The source issue creation date is used as the task creation date.
 
 ## 4. Out of scope
 
