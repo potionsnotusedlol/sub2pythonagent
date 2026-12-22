@@ -1,6 +1,7 @@
 """PZ8 GeometryWire client for the geometric objects displayed by #91."""
 import asyncio
 import math
+import sys
 from struct import Struct
 
 from geometry_wire import HEADER, INTEGER, MAX_PAYLOAD, POINT, GeometryError, read_geometry
@@ -49,11 +50,10 @@ class GeometryClient:
         self.host = host
         self.port = port
 
-    async def list_objects(self, *, page: int = 0, limit: int = 24):
-        """Return (objects, total) with at most 200 preview vertices per path."""
-        if page < 0 or limit < 1:
-            raise ValueError("Invalid page or limit")
-        return await read_geometry(self.host, self.port, page * limit, limit)
+    async def list_objects(self) -> list[dict]:
+        """Read every object, with at most 200 preview vertices per path."""
+        objects, _ = await read_geometry(self.host, self.port, 0, sys.maxsize)
+        return objects
 
     async def add_object(self, obj: dict) -> None:
         command, payload = await asyncio.to_thread(encode_object, obj)

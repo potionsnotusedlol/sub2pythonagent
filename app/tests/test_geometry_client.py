@@ -33,16 +33,19 @@ class GeometryTests(unittest.IsolatedAsyncioTestCase):
     @unittest.skipUnless(os.getenv("PZ8_TEST") == "1", "requires an empty disposable PZ8 server")
     async def test_pz8_round_trip(self):
         api = GeometryClient("127.0.0.1")
-        self.assertEqual(await api.list_objects(), ([], 0))
+        self.assertEqual(await api.list_objects(), [])
         shapes = [{"type": "point", "x": 3, "y": -2},
                   {"type": "circle", "x": 1, "y": 2, "radius": 4.5},
                   {"type": "path", "points": [(0, 0), (1, 2)]}]
         for shape in shapes:
             await api.add_object(shape)
-        objects, total = await api.list_objects()
-        self.assertEqual(total, 3)
-        self.assertEqual(await api.list_objects(page=1, limit=2), (objects[2:], 3))
+        objects = await api.list_objects()
         for expected, actual in zip(shapes, objects, strict=True):
             self.assertIsInstance(actual["id"], int)
             for field, value in expected.items():
                 self.assertEqual(actual[field], value)
+
+        # A collection larger than the UI page must still arrive in full.
+        for x in range(25):
+            await api.add_object({"type": "point", "x": x, "y": 0})
+        self.assertEqual(len(await api.list_objects()), 28)
