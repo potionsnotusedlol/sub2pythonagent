@@ -5,14 +5,20 @@ import math
 import os
 import random
 from contextlib import asynccontextmanager
+from shutil import copyfileobj
+from pathlib import Path
+from uuid import uuid4
+
+from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import FastAPI, Request, Depends, Form, UploadFile, status, HTTPException
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import init_db, get_db
@@ -151,6 +157,56 @@ async def todo_generate(request: Request, database: AsyncSession = Depends(get_d
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
+IMAGE_DIR = Path("../data/images")
+
+
+def remove_image(name):
+    """Report cleanup failures without turning a committed edit into an HTTP 500."""
+    if not name:
+        return
+    path = IMAGE_DIR / Path(name).name
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.exception("Could not remove task image {}", path)
+
+
+def save_image(source):
+    try:
+        with Image.open(source, formats=["PNG", "JPEG"]) as image:
+            if image.width * image.height > 20_000_000:
+                raise HTTPException(400, "Слишком большое разрешение изображения")
+            suffix = ".png" if image.format == "PNG" else ".jpg"
+            image.load()
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        raise HTTPException(400, "Ожидается изображение PNG или JPEG") from error
+
+    path = IMAGE_DIR / (uuid4().hex + suffix)
+    created = False
+    try:
+        IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+        source.seek(0)
+        with path.open("xb") as target:
+            created = True
+            copyfileobj(source, target)
+    except OSError as error:
+        if created:
+            remove_image(path.name)
+        raise HTTPException(503, "Не удалось сохранить изображение") from error
+    return path.name
+
+
+@app.get("/image/{todo_id}")
+async def task_image(todo_id: int, database: AsyncSession = Depends(get_db)):
+    todo = await database.get(models.Todo, todo_id)
+    if not todo or not todo.image_path:
+        raise HTTPException(404)
+    path = IMAGE_DIR / Path(todo.image_path).name
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path)
+
+
 @app.get("/edit/{todo_id}")
 async def todo_get(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Get todo
@@ -167,14 +223,17 @@ async def todo_edit(
         task: str = Form(...),
         completed: bool = Form(False),
         tag: str = Form(None),
+        image: UploadFile | None = None,
         database: AsyncSession = Depends(get_db)):
     """Edit todo
     """
     todo = await database.get(models.Todo, todo_id)
+    if todo is None:
+        raise HTTPException(404, "Task not found")
     if len(task) > TASK_MAX_LENGTH:
         # Keep the stored text in the form; the other fields show what was submitted
         shown = {"id": todo_id, "title": todo.title, "details": todo.details,
-                 "completed": completed, "tag": tag}
+                 "completed": completed, "tag": tag, "image_path": todo.image_path}
         return templates.TemplateResponse(request, "edit.html",
             {"todo": shown, "tags": models.Tags, "error": TASK_TOO_LONG_ERROR},
             status_code=status.HTTP_400_BAD_REQUEST)
@@ -191,7 +250,28 @@ async def todo_edit(
         todo.completed_at = None
     todo.completed = completed
     todo.tag = tag
-    await database.commit()
+    previous = todo.image_path
+    replacement = None
+    if image and image.filename:
+        replacement = await run_in_threadpool(save_image, image.file)
+    try:
+        if replacement:
+            # Only replace the image we read. A concurrent edit may already own the row.
+            changed = await database.scalar(
+                update(models.Todo)
+                .where(models.Todo.id == todo_id, models.Todo.image_path == previous)
+                .values(image_path=replacement)
+                .returning(models.Todo.id)
+                .execution_options(synchronize_session=False)
+            )
+            if changed is None:
+                raise HTTPException(409, "Задача изменилась. Обновите страницу.")
+        await database.commit()
+    except Exception:
+        remove_image(replacement)
+        raise
+    if replacement:
+        remove_image(previous)
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.post("/toggle/{todo_id}")
@@ -215,12 +295,14 @@ async def todo_toggle(request: Request, todo_id: int, database: AsyncSession = D
 async def todo_delete(request: Request, todo_id: int, database: AsyncSession = Depends(get_db)):
     """Delete todo
     """
-    todo = await database.get(models.Todo, todo_id)
-    if todo is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
-    logger.info(f"Deleting todo: {todo}")
-    await database.delete(todo)
+    result = await database.execute(
+        delete(models.Todo).where(models.Todo.id == todo_id).returning(models.Todo.image_path)
+    )
+    deleted = result.one_or_none()
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="Task not found")
     await database.commit()
+    remove_image(deleted.image_path)
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
 @app.post("/delete-page")
@@ -233,7 +315,12 @@ async def todo_delete_page(
     """Delete the todos shown on one page
     """
     logger.info(f"Deleting todos: {todo_ids}")
-    await database.execute(delete(models.Todo).where(models.Todo.id.in_(todo_ids)))
+    deleted = await database.scalars(
+        delete(models.Todo).where(models.Todo.id.in_(todo_ids)).returning(models.Todo.image_path)
+    )
+    paths = deleted.all()
     await database.commit()
+    for path in paths:
+        remove_image(path)
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
