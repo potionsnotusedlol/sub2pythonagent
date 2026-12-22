@@ -93,3 +93,4 @@ Run `docker run --rm -p 8000:8000 -v "${PWD}/app":/code/app -v "${PWD}/data":/co
    - When the code is done, the spec's status and version are set as rules 4 and 5 say, in the same branch.
    - If a change has no spec, write the spec first. Do not change the code without one.
    - Changes to `docs/` and `CLAUDE.md` do not need a spec.
+10. The acceptance criteria of a spec are written by the person who asked for the change, not by the developer or the AI implementer. The implementer does not write, edit or delete them. If a spec has no acceptance criteria from the requester, it stays `draft` and the implementation waits.
