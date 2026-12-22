@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 
-from sqlalchemy import Column, Integer, Boolean, Text, DateTime
+from sqlalchemy import Enum as SqlEnum, Column, Integer, Boolean, Text, DateTime
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
@@ -21,12 +21,19 @@ class Tags(str, Enum):
     plans = "планы"
 
 
+class Source(str, Enum):
+    created = "created"
+    generated = "generated"
+    exported = "exported"
+
+
 class Todo(Base):
     """Todo model
     """
     __tablename__ = 'todos'
     id = Column(Integer, primary_key=True)
     title = Column(Text)
+    source = Column(SqlEnum(Source, native_enum=False), default=Source.created, server_default="created", nullable=False)
     details = Column(Text)
     completed = Column(Boolean, default=False)
     tag = Column(Text, default=Tags.plans)

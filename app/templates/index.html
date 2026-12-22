@@ -52,6 +52,7 @@
                         {{ todo.title }}
                     {% endif %}
                     <div class="task-times">
+                        Источник: {{ todo.source.value }} ·
                         Создано: {{ local_time(todo.created_at) }}{% if todo.completed %} · Выполнено: {{ local_time(todo.completed_at) }}{% endif %}
                     </div>
                 </div>
