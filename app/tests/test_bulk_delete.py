@@ -94,6 +94,21 @@ class BulkDeleteTests(unittest.TestCase):
         self.confirm(self.preview("position", 2, 3, 2), [1, 3, 6, 8, 9, 10])
         self.confirm(self.preview("position", 2, 100, 1), [1, 6, 8, 9, 10])
 
+    @patch("main.PARTICIPANTS", {"p1": "Анна"})
+    def test_filtered_delete_updates_global_completion_counts(self):
+        self.client.post("/add", data={"task": "assigned", "author_id": "p1"})
+        self.client.post("/toggle/11")
+        self.client.post("/toggle/1")
+        query = "?tag=учёба&limit=2"
+        self.path += query
+        page = self.client.get("/" + query).text
+        self.assertIn("Анна — 1", page)
+        self.assertIn("Без автора (выполнено) — 1", page)
+        self.confirm(self.preview("id", 1, 11, 5), [6, 8, 10, 11])
+        page = self.client.get("/" + query).text
+        self.assertIn("Анна — 1", page)
+        self.assertIn("Без автора (выполнено) — 0", page)
+
     def test_all_ignores_filters(self):
         self.path += "?tag=планы"
         self.confirm(self.preview("all", "", "", 8), [])
