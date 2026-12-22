@@ -19,9 +19,9 @@ Replace SQLite with PostgreSQL as the application's database.
 
 ## 3. Acceptance criteria
 
-- [ ] The application connects to PostgreSQL.
-- [ ] Task data is stored in PostgreSQL rather than SQLite.
-- [ ] The existing task functionality works with PostgreSQL.
+- [x] The application connects to PostgreSQL.
+- [x] Task data is stored in PostgreSQL rather than SQLite.
+- [x] The existing task functionality works with PostgreSQL.
 
 ## 4. Out of scope
 
