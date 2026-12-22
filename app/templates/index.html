@@ -63,6 +63,12 @@
         onsubmit="return confirm('Удалить все задачи на этой странице?')">
         <input type="hidden" name="skip" value="{{ page }}">
         <input type="hidden" name="limit" value="{{ limit }}">
+        {% if start %}
+            <input type="hidden" name="from" value="{{ start }}">
+        {% endif %}
+        {% if end %}
+            <input type="hidden" name="to" value="{{ end }}">
+        {% endif %}
         <button type="submit">Удалить все задачи на странице</button>
     </form>
     {% endif %}
