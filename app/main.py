@@ -201,9 +201,10 @@ async def task_image(todo_id: int, database: AsyncSession = Depends(get_db)):
 
 
 async def edit_page(request, database, todo, error=None, status_code=200, matches=()):
+    current_id = todo["id"] if isinstance(todo, dict) else todo.id
     images = await database.scalars(
         select(models.Todo.id).where(models.Todo.image_path.is_not(None),
-                                     models.Todo.id != todo.id)
+                                     models.Todo.id != current_id)
         .order_by(models.Todo.id.desc())
     )
     return templates.TemplateResponse(
