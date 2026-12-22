@@ -32,6 +32,7 @@ class Todo(Base):
     tag = Column(Text, default=Tags.plans)
     created_at = Column(DateTime, nullable=True, default=utc_now)
     completed_at = Column(DateTime, nullable=True)
+    author_id = Column(Text, nullable=True)
 
     def __repr__(self):
         return f'<Todo {self.id}>'
