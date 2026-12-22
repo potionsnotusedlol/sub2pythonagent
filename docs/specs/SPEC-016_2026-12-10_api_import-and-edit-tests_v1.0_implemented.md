@@ -19,9 +19,9 @@ Implement tests for the `import_issues` route and for task editing.
 
 ## 3. Acceptance criteria
 
-- [ ] The `import_issues` route has automated tests.
-- [ ] Task editing has automated tests.
-- [ ] The tests can be run using the test procedure adopted by the project.
+- [x] The `import_issues` route has automated tests.
+- [x] Task editing has automated tests.
+- [x] The tests can be run using the test procedure adopted by the project.
 
 ## 4. Out of scope
 
