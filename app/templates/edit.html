@@ -1,7 +1,11 @@
 {% extends 'base.html' %}
+{% from 'task_times.html' import local_time %}
 
 {% block content %}
     {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
+    <div class="task-times">
+        Создано: {{ local_time(todo.created_at) }}{% if todo.completed_at %} · Выполнено: {{ local_time(todo.completed_at) }}{% endif %}
+    </div>
     <form action="/edit/{{todo.id}}" method="post">
         <div class="task">
         <h2>Заголовок задачи</h2>
