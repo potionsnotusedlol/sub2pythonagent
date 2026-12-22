@@ -1,6 +1,7 @@
 """Main of todo app
 """
-import math
+from urllib.parse import urlencode
+from fastapi import Query
 from datetime import date, datetime, time, timedelta
 import random
 from contextlib import asynccontextmanager
