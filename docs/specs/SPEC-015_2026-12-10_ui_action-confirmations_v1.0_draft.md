@@ -20,11 +20,11 @@ Add a confirmation popup to the delete, Excel import and issue import buttons.
 
 ## 3. Acceptance criteria
 
-- [ ] Activating a delete button displays a confirmation popup.
-- [ ] Activating the Excel import button displays a confirmation popup.
-- [ ] Activating the issue import button displays a confirmation popup.
-- [ ] Confirming the popup proceeds with the corresponding action.
-- [ ] Cancelling the popup does not proceed with the corresponding action.
+- [x] Activating a delete button displays a confirmation popup.
+- [x] Activating the Excel import button displays a confirmation popup.
+- [x] Activating the issue import button displays a confirmation popup.
+- [x] Confirming the popup proceeds with the corresponding action.
+- [x] Cancelling the popup does not proceed with the corresponding action.
 
 ## 4. Out of scope
 
