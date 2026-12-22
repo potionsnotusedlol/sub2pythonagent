@@ -3,7 +3,12 @@
 FastAPI и PostgreSQL 16 запускаются в Docker. Задайте переменную окружения
 POSTGRES_PASSWORD перед первым запуском и выполните:
 
-    docker compose up --build
+    docker compose up --build --wait
+
+По умолчанию порт доступен только на этой машине. Чтобы сменить порт, задайте
+`TODO_PORT`, например `TODO_PORT=8080 docker compose up --build --wait`.
+Compose ждёт PostgreSQL и успешного запроса к таблице задач через
+`/health/ready`. Проверить состояние можно командой `docker compose ps`.
 
 Приложение доступно по http://localhost:8000. PostgreSQL хранит данные в томе todos.
 Для файлов задач (#88) выделен том images, смонтированный в /code/data/images.

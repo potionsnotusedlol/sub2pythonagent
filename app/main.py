@@ -204,3 +204,10 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.get("/health/ready", include_in_schema=False)
+async def readiness(database: AsyncSession = Depends(get_db)):
+    """Only mark the app ready when the task table is accessible."""
+    await database.execute(select(models.Todo.id).limit(1))
+    return {"ready": True}
