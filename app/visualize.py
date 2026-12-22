@@ -1,4 +1,4 @@
-"""Pictures of the tasks for the /visualize route
+"""Pictures of the tasks for the /visualize.png route
 
 Each function returns the bytes of one PNG file. Nothing is written to disk.
 """
