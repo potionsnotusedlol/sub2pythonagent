@@ -38,6 +38,7 @@
     </form>
 
     <br>
+    <p><a href="/visualize">Визуализация</a></p>
     <h2>Задачи</h2>
 
     <div>
@@ -81,7 +82,7 @@
     Страницы:
         {% for i in range(pages) %}
             <a rel={{ i }} {% if i == page %}style="color:red;"{% endif %}
-                href="/?limit={{ limit }}&skip={{ i }}">{{ i }}</a>
+                href="/list?limit={{ limit }}&skip={{ i }}">{{ i }}</a>
         {% endfor %}
     </div>
 
