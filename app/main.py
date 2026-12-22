@@ -141,11 +141,20 @@ async def todo_add(request: Request, task: str = Form(...),
     await database.commit()
     return RedirectResponse(url=app.url_path_for("home"), status_code=status.HTTP_303_SEE_OTHER)
 
+@app.get("/generator")
+async def generator(request: Request):
+    return templates.TemplateResponse(request, "generator.html", {})
+
+
 @app.post("/generate")
-async def todo_generate(request: Request, database: AsyncSession = Depends(get_db)):
-    """Add 10 todos with random tasks
+async def todo_generate(count: int = Form(10, ge=1, le=1000),
+                        database: AsyncSession = Depends(get_db)):
+    """Create the requested number of random tasks
     """
-    tasks = random.sample(RANDOM_TASKS, 10)
+    tasks = []
+    while len(tasks) < count:
+        batch_size = min(count - len(tasks), len(RANDOM_TASKS))
+        tasks.extend(random.sample(RANDOM_TASKS, batch_size))
     logger.info(f"Generating random todos: {tasks}")
     database.add_all([models.Todo(title=task) for task in tasks])
     await database.commit()
