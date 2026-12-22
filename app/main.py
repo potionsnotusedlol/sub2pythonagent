@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import UploadFile, FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import init_db, get_db
 import models
+from xlsx_import import import_tasks
 
 RANDOM_TASKS = [
     "Прочитать главу книги",
@@ -255,3 +256,8 @@ async def export_tasks(database: AsyncSession = Depends(get_db)):
     data = await run_in_threadpool(build_workbook, rows.all())
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="todos.xlsx"'})
+
+
+@app.post("/import.xlsx")
+async def import_xlsx(file: UploadFile, database: AsyncSession = Depends(get_db)):
+    return {"imported": await import_tasks(file, database, EXPORT_COLUMNS)}
