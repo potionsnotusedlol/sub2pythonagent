@@ -80,7 +80,7 @@ try:
     db = sqlite3.connect('../data/db.sqlite')
     page = invoke('/')[1]
     assert b'window.confirm' in page and b'preventDefault' in page
-    assert b'/import_issues' in page and b'/import_xlsx' in page
+    assert all(route in page for route in (b'/import_issues', b'\x22/export\x22', b'/import.xlsx'))
     print('SMOKE PASS #94')
 finally:
     server.terminate()
@@ -95,8 +95,8 @@ if ($LASTEXITCODE) { throw "Check failed" }
 
 - **94-1** — В Chromium перехватывать dialog и события request. Для одиночного и массового удаления проверять один диалог, при отмене 0 POST и неизменную БД, при согласии 1 POST.
 - **94-2** — В копии #90 с base.html из #94 заполнить настоящую форму /import_issues фиктивными данными. Проверить отмену и подтверждение без обращения к реальному серверу.
-- **94-3** — Для Excel проверить POST /import, /import_excel, /import_xlsx или кнопку data-import="xlsx". Кнопка экспорта с formaction=/export.xlsx в той же форме не вызывает подтверждение.
-- **94-4** — Когда доступна #68, повторить сценарий с её формой и валидным XLSX на тестовой БД. Синтетическая форма подтверждает только обработчик браузера.
+- **94-3** — Взять реальную форму из #147. Для POST /export отмена даёт ноль запросов, подтверждение один запрос. Повторить для старого адреса POST /excel и отдельной формы POST /import.xlsx.
+- **94-4** — GET /export открывает страницу без вопроса. GET /export.xlsx скачивает файл без вопроса. Использовать отдельную временную базу.
 
 ## Формат отчёта
 
