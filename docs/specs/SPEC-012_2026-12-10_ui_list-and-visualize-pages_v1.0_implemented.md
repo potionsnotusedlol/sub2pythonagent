@@ -20,9 +20,9 @@ Move the task list to the `/list` route and create a `/visualize` page containin
 
 ## 3. Acceptance criteria
 
-- [ ] The task list can be opened at `/list`.
-- [ ] The `/visualize` page can be opened.
-- [ ] The `/visualize` page displays the visualization image supplied by the responsible participant.
+- [x] The task list can be opened at `/list`.
+- [x] The `/visualize` page can be opened.
+- [x] The `/visualize` page displays the visualization image supplied by the responsible participant.
 
 ## 4. Out of scope
 
