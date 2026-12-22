@@ -27,6 +27,11 @@ def upgrade_todos(connection):
     names = {col["name"] for col in inspect(connection).get_columns(table.name)}
     if "task" in names and "title" not in names:
         connection.execute(text("ALTER TABLE todos RENAME COLUMN task TO title"))
+    if "source" in table.c and "source" not in names:
+        connection.execute(text(
+            "ALTER TABLE todos ADD COLUMN source VARCHAR(9) NOT NULL DEFAULT 'created'"
+        ))
+        names.add("source")
         names.add("title")
     for column in table.columns:
         if column.name in names:
