@@ -3,3 +3,5 @@ data/db.sqlite
 venv/
 .DS_Store
 AGENTS.md
+.env
+!.env.example
