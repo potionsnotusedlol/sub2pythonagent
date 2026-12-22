@@ -2,6 +2,7 @@
 """
 import json
 import math
+from issue_import import load_issues
 import os
 import random
 from contextlib import asynccontextmanager
@@ -237,3 +238,21 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.get("/import_issues")
+async def import_page(request: Request):
+    return templates.TemplateResponse(request, "import_issues.html", {})
+
+
+@app.post("/import_issues")
+async def import_issues(request: Request, url: str = Form(...), token: str = Form(...),
+                        database: AsyncSession = Depends(get_db)):
+    try:
+        tasks = await load_issues(url, token)
+    except ValueError as error:
+        return templates.TemplateResponse(request, "import_issues.html", {"error": str(error)},
+                                          status_code=400)
+    database.add_all(tasks)
+    await database.commit()
+    return RedirectResponse(url=app.url_path_for("home"), status_code=303)
