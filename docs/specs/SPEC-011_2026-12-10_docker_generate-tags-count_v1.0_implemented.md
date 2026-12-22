@@ -20,10 +20,10 @@ Modify the script that creates a set of tasks so that it fills task tags and acc
 
 ## 3. Acceptance criteria
 
-- [ ] Generated tasks receive tags.
-- [ ] The script accepts an optional task-count argument.
-- [ ] The script generates the requested number of tasks when the argument is supplied.
-- [ ] When the optional argument is omitted, the script uses the existing default count of 10.
+- [x] Generated tasks receive tags.
+- [x] The script accepts an optional task-count argument.
+- [x] The script generates the requested number of tasks when the argument is supplied.
+- [x] When the optional argument is omitted, the script uses the existing default count of 10.
 
 ## 4. Out of scope
 
