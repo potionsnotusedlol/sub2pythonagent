@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import FastAPI, Request, Depends, Form, status, HTTPException, Query
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -208,5 +208,5 @@ async def todo_delete_page(
 
 
 @app.get("/java-app")
-async def java_app(request: Request):
-    return templates.TemplateResponse(request, "java_app.html", await geometry_context())
+async def java_app(request: Request, skip: int = Query(0, ge=0, le=2**31 - 1)):
+    return templates.TemplateResponse(request, "java_app.html", await geometry_context(skip))

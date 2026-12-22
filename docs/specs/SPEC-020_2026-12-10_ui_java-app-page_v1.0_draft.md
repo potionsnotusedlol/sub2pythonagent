@@ -9,40 +9,41 @@
 
 ## Goal
 
-Display the participant's geometric objects on a FastAPI page. See the
-[clarification in #77](https://github.com/potionsnotusedlol/sub2pythonagent/issues/77#issuecomment-7928444794).
+Display the participant's PZ8 geometry on the FastAPI page described in
+[#77](https://github.com/potionsnotusedlol/sub2pythonagent/issues/77#issuecomment-7928444794).
 
 ## Requirements
 
 1. Link the task list to GET /java-app and provide a return link.
-2. Use JavaClient from #144 (SPEC-033) for a read-only request to the
-   server-configured TODO_JAVA_COLLECTION_URL. Accept an array or a Spring
-   page with a content array. Never take the upstream URL from a form.
-3. Display each object's name or type, available ID and parameters.
-   Draw a schematic preview for supported shapes with valid dimensions.
-   Use escaped text for other objects, including unsupported shapes.
-4. Distinguish an empty collection from a failed request. Never substitute
-   sample data for a configured service. Without either URL, explicitly
-   label local examples. Preserve the existing optional TODO_JAVA_APP_URL
-   link and UI-only embedding when a browser URL is supplied.
-5. The proposed field names in README.md are provisional. Confirm them
-   against the participant's service before marking this spec implemented.
+2. When TODO_JAVA_HOST is set, request a single read-only EXPORT of ALL
+   entries in insertion order using the PZ8 GeometryWire protocol over TCP.
+   TODO_JAVA_PORT defaults to 8080 as in the supplied IDE configuration.
+3. Show IDs, point coordinates, circle centres and radii, and ordered paths
+   with point counts, endpoints and producer IDs. Preserve the axes and
+   aspect ratio of path previews. Indicate sampled previews of long paths.
+4. Bound the number of cards per response. Keep addresses under server
+   control. Reject invalid frames and time out without exposing internals.
+   Distinguish an empty result from a failed request.
+5. Without a TCP host, preserve the optional HTTP collection via #144
+   and the browser UI link or embed. Show labelled examples only when no
+   service is configured. Do not silently fall back on connection failure.
 
 ## Acceptance criteria
 
-- [ ] The list links to the page and the return link resolves to home.
-- [ ] The same objects in a list and a content array render equivalently.
-- [ ] Unknown types and invalid dimensions retain their data without misleading drawings.
-- [ ] Examples, empty results and failures are clearly distinguishable.
-- [ ] The configured Java service returns objects that match the rendered data.
+- [ ] The task list links to the geometry page and back.
+- [ ] Live records agree with PZ8 Client for all three lists.
+- [ ] A zero-radius circle and a single-point path are visible.
+- [ ] Large collections remain navigable. Long paths retain both endpoints.
+- [ ] Empty, disconnected and malformed responses have distinct handling.
+- [ ] Existing HTTP, UI-only and example modes remain accessible.
 
 ## Out of scope
 
-Changing the Java application, creating records, deploying the service (#106)
-and adding API pagination controls (#110).
+Editing the Java data, provisioning a Java server (#106) and adding
+configurable server-side page size and page parameters (#110).
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
-| v1.0 | 2026-12-10 | First draft. Clarified the geometry view while #131 is open. |
+| v1.0 | 2026-12-10 | First draft. Aligned the open PR with the supplied PZ8 protocol. |

@@ -46,6 +46,8 @@
     fill-opacity: 0.18;
 }
 
+.geometry-figure.point { color: #8546ae; }
+.geometry-figure.path { color: #007562; }
 .geometry-figure.rectangle { color: #097766; }
 .geometry-figure.triangle { color: #bb570e; }
 .geometry-figure.square { color: #7748b0; }

@@ -13,15 +13,18 @@
     </nav>
 
     {% if demo %}
-        <p class="geometry-note">Примеры фигур. Java-сервис пока не подключён.</p>
+        <p class="geometry-note">Примеры ПЗ8. Сервер геометрии пока не подключён.</p>
     {% elif error %}
         <p class="geometry-note" role="alert">{{ error }} <a href="{{ url_for('java_app') }}">Повторить</a></p>
     {% elif embedded %}
         <iframe src="{{ url }}" title="Java-приложение" width="100%" height="600"></iframe>
+    {% elif not cards and total %}
+        <p class="geometry-note">На этой странице больше нет объектов.
+            <a href="{{ url_for('java_app') }}">К первой странице</a></p>
     {% elif not cards %}
         <p class="geometry-note">В Java-приложении пока нет фигур.</p>
     {% else %}
-        <p class="geometry-note">Фигур получено из Java-приложения — {{ cards|length }}</p>
+        <p class="geometry-note">Объекты {{ start }}–{{ end }} из {{ total }} · <a href="?skip={{ skip }}">Обновить</a></p>
     {% endif %}
 
     {% for card in cards %}
@@ -30,8 +33,16 @@
             {% if box %}
                 <svg viewBox="0 0 100 100" class="geometry-figure {{ card.kind }}"
                      role="img" aria-label="{{ card.label }} (схема)">
-                    {% if card.kind == 'circle' %}
-                        <circle cx="50" cy="50" r="40"/>
+                    {% if card.kind == 'point' %}
+                        <path d="M5 50H95 M50 5V95" stroke="#8394a7" stroke-width="1"/>
+                        <circle cx="{{ box.x }}" cy="{{ box.y }}" r="5" fill-opacity="1"/>
+                    {% elif card.kind == 'circle' %}
+                        <circle cx="50" cy="50" r="{{ 3 if box.zero else 40 }}"/>
+                        <circle cx="50" cy="50" r="1.5" fill-opacity="1"/>
+                    {% elif card.kind == 'path' %}
+                        <polyline points="{{ box.line }}" fill="none" stroke-width="3"/>
+                        <circle cx="{{ box.first[0] }}" cy="{{ box.first[1] }}" r="4" fill="white" fill-opacity="1"/>
+                        <circle cx="{{ box.last[0] }}" cy="{{ box.last[1] }}" r="3" fill-opacity="1"/>
                     {% elif card.kind == 'triangle' %}
                         <polygon points="50,{{ box.y }} {{ box.x }},{{ box.y + box.h }} {{ box.x + box.w }},{{ box.y + box.h }}"/>
                     {% else %}
@@ -55,4 +66,10 @@
             </div>
         </article>
     {% endfor %}
+    {% if cards and (skip or end < total) %}
+        <nav class="geometry-nav" aria-label="Страницы геометрических объектов">
+            {% if skip %}<a href="?skip={{ skip - 1 }}">← Назад</a>{% endif %}
+            {% if end < total %}<a href="?skip={{ skip + 1 }}">Далее →</a>{% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}
