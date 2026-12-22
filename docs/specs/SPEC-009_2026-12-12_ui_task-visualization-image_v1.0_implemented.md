@@ -70,16 +70,16 @@ The list page, the edit page, the add form, the delete and toggle routes, and th
 
 Verify in Docker, with the run command from `CLAUDE.md` on a copy of `data/`, so the real database is not changed.
 
-- [ ] `GET /visualize.png` on a database with tasks returns `200`, the content type `image/png`, and a body that starts with the PNG signature.
-- [ ] The treemap has one rectangle for each tag with tasks, and no rectangle for a tag without tasks.
-- [ ] Changing the number of tasks with one tag changes the size of that tag's rectangle in the next request.
-- [ ] `GET /visualize.png?kind=wordcloud` returns `200` and a PNG.
-- [ ] A word that appears in many details is drawn larger than a word that appears once. Checked on a small set of details that is set up for the test.
-- [ ] `GET /visualize.png?kind=other` returns `400` with «Unknown kind».
-- [ ] On an empty `data/` folder, `GET /visualize.png` returns `200` with a picture, and `GET /visualize.png?kind=wordcloud` returns `200` with`app/main.py`: a picture.
-- [ ] No file is created in `data/` or `app/` by a request to `/visualize.png`.
-- [ ] With #122 installed the footer opens `/visualize` and the page loads `/visualize.png`.
-- [ ] The list page, the edit page, the add form and `scripts/generate.sh` (which adds the text `asdas`) work as before.
+- [x] `GET /visualize.png` on a database with tasks returns `200`, the content type `image/png`, and a body that starts with the PNG signature.
+- [x] The treemap has one rectangle for each tag with tasks, and no rectangle for a tag without tasks.
+- [x] Changing the number of tasks with one tag changes the size of that tag's rectangle in the next request.
+- [x] `GET /visualize.png?kind=wordcloud` returns `200` and a PNG.
+- [x] A word that appears in many details is drawn larger than a word that appears once. Checked on a small set of details that is set up for the test.
+- [x] `GET /visualize.png?kind=other` returns `400` with «Unknown kind».
+- [x] On an empty `data/` folder, `GET /visualize.png` returns `200` with a picture, and `GET /visualize.png?kind=wordcloud` returns `200` with`app/main.py`: a picture.
+- [x] No file is created in `data/` or `app/` by a request to `/visualize.png`.
+- [x] With #122 installed the footer opens `/visualize` and the page loads `/visualize.png`.
+- [x] The list page, the edit page, the add form and `scripts/generate.sh` (which adds the text `asdas`) work as before.
 - [ ] The acceptance criteria of SPEC-001 to SPEC-008 still pass.
 
 ## 6. Design notes
