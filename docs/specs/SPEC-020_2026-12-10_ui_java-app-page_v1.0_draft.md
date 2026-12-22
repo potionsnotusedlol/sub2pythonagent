@@ -30,12 +30,12 @@ Display the participant's PZ8 geometry on the FastAPI page described in
 
 ## Acceptance criteria
 
-- [ ] The task list links to the geometry page and back.
-- [ ] Live records agree with PZ8 Client for all three lists.
-- [ ] A zero-radius circle and a single-point path are visible.
-- [ ] Large collections remain navigable. Long paths retain both endpoints.
-- [ ] Empty, disconnected and malformed responses have distinct handling.
-- [ ] Existing HTTP, UI-only and example modes remain accessible.
+- [x] The task list links to the geometry page and back.
+- [x] Live records agree with PZ8 Client for all three lists.
+- [x] A zero-radius circle and a single-point path are visible.
+- [x] Large collections remain navigable. Long paths retain both endpoints.
+- [x] Empty, disconnected and malformed responses have distinct handling.
+- [x] Existing HTTP, UI-only and example modes remain accessible.
 
 ## Out of scope
 
