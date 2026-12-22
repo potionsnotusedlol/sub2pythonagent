@@ -19,7 +19,7 @@ Display the current user's data in the Telegram Mini App.
 ## 3. Acceptance criteria
 
 - [ ] Opening the Telegram Mini App displays the current user's data.
-- [ ] The displayed data corresponds to the current Mini App user.
+- [x] The displayed data corresponds to the current Mini App user.
 
 ## 4. Out of scope
 
