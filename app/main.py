@@ -4,7 +4,6 @@ from urllib.parse import urlencode
 from fastapi import Query
 from datetime import date, datetime, time, timedelta
 import json
-import math
 import os
 import random
 from contextlib import asynccontextmanager
@@ -97,13 +96,18 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    count, completed_unassigned = (await database.execute(
-        select(func.count(), func.count().filter(
+    start, end, filters = creation_filters(
+        request.query_params.get("from"), request.query_params.get("to")
+    )
+    count = await database.scalar(
+        select(func.count()).select_from(models.Todo).where(*filters)
+    )
+    completed_unassigned = await database.scalar(
+        select(func.count()).select_from(models.Todo).where(
             models.Todo.author_id.is_(None), models.Todo.completed.is_(True)
-        ))
-        .select_from(models.Todo)
-    )).one()
-    pages = math.ceil(count / limit)
+        )
+    )
+    pages = (count + limit - 1) // limit
 
     if skip >= max(1, pages):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
@@ -127,6 +131,7 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
 
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
+         "start": start, "end": end,
          "error": error, "completed_unassigned": completed_unassigned,
          "participants": PARTICIPANTS, "participant_summary": participant_summary},
         status_code=status_code)
