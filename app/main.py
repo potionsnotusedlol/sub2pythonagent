@@ -75,8 +75,10 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    count, unassigned = (await database.execute(
-        select(func.count(), func.count().filter(models.Todo.author_id.is_(None)))
+    count, completed_unassigned = (await database.execute(
+        select(func.count(), func.count().filter(
+            models.Todo.author_id.is_(None), models.Todo.completed.is_(True)
+        ))
         .select_from(models.Todo)
     )).one()
     pages = math.ceil(count / limit)
@@ -103,7 +105,7 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
 
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
-         "error": error, "unassigned": unassigned,
+         "error": error, "completed_unassigned": completed_unassigned,
          "participants": PARTICIPANTS, "participant_summary": participant_summary},
         status_code=status_code)
 

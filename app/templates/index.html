@@ -15,7 +15,7 @@
         </ul>
     {% endif %}
 
-    <p>Без автора (всего) — {{ unassigned }}</p>
+    <p>Без автора (выполнено) — {{ completed_unassigned }}</p>
 
     <form action="/add" method="post">
         {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
