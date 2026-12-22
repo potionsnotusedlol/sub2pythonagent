@@ -106,3 +106,34 @@ docker run --rm --network host 2024-4-06-lr1-generate 10
 и укажите его для кнопки меню Mini App своего бота в BotFather.
 Откройте меню из Telegram и проверьте список, пагинацию и редактирование.
 Все пользователи работают с общим списком задач.
+
+### HTTPS для Telegram через Caddy
+
+Используйте отдельный тестовый домен и бота. Список задач общий, доступ по ссылке
+позволяет изменять и удалять данные. Для демонстрации используется новый том
+`tasks`. Основную базу к публичной демонстрации не подключайте.
+
+Направьте DNS домена на сервер с доступными портами 80 и 443. В Bash замените
+пример домена своим и запустите стек. Caddy получает и обновляет сертификат.
+Порт приложения доступен только внутри сети Compose.
+
+```bash
+export MINI_APP_DOMAIN=tasks.example.org
+docker compose -f compose.telegram.yaml up -d --build
+curl --fail "https://$MINI_APP_DOMAIN/"
+```
+
+После проверки сайта задайте этот HTTPS-адрес в BotFather или выполните
+следующие команды для изменения стандартной кнопки меню бота. Скрипт
+читает токен из стандартного ввода. Он не требуется для запуска сайта.
+
+```bash
+read -rsp 'Токен тестового бота: ' token
+printf '%s\n' "$token" | docker compose -f compose.telegram.yaml run --rm -T --no-deps \
+  -v "$PWD/scripts:/scripts:ro" --entrypoint python3 app /scripts/set_menu.py "https://$MINI_APP_DOMAIN/"
+unset token
+```
+
+Откройте личный чат с ботом и выберите «Задачи». Проверьте загрузку списка и
+создание задачи. После демонстрации верните прежнюю кнопку через BotFather
+и остановите стек командой `docker compose -f compose.telegram.yaml down`.
