@@ -1,5 +1,6 @@
 """Main of todo app
 """
+import hmac
 import json
 import math
 import os
@@ -15,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from bulk_delete import listed_tasks, preview_signature, selection
 from database import init_db, get_db
 import models
 
@@ -75,33 +77,31 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    count, completed_unassigned = (await database.execute(
-        select(func.count(), func.count().filter(
-            models.Todo.author_id.is_(None), models.Todo.completed.is_(True)
-        ))
-        .select_from(models.Todo)
-    )).one()
+    if limit < 1 or skip < 0:
+        raise HTTPException(422, "Некорректный размер или номер страницы")
+    query = listed_tasks(request.query_params)
+    count = await database.scalar(query.order_by(None).with_only_columns(func.count(models.Todo.id)))
     pages = math.ceil(count / limit)
 
     if skip > pages:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
     todos = (await database.scalars(
-        select(models.Todo).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
+        query.offset(skip * limit).limit(limit)
     )).all()
 
-    participant_summary = []
-    if PARTICIPANTS:
-        completed_by_author = await database.execute(
-            select(models.Todo.author_id, func.count())
-            .where(models.Todo.completed.is_(True), models.Todo.author_id.in_(PARTICIPANTS))
-            .group_by(models.Todo.author_id)
-        )
-        completed_counts = {author_id: total for author_id, total in completed_by_author}
-        participant_summary = [
-            (full_name, completed_counts.get(participant_id, 0))
-            for participant_id, full_name in PARTICIPANTS.items()
-        ]
+    # Completion counts cover all tasks, even when the deletion range is filtered.
+    completed_by_author = await database.execute(
+        select(models.Todo.author_id, func.count())
+        .where(models.Todo.completed.is_(True))
+        .group_by(models.Todo.author_id)
+    )
+    completed_counts = dict(completed_by_author.all())
+    completed_unassigned = completed_counts.get(None, 0)
+    participant_summary = [
+        (full_name, completed_counts.get(participant_id, 0))
+        for participant_id, full_name in PARTICIPANTS.items()
+    ]
 
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
@@ -237,3 +237,47 @@ async def todo_delete_page(
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.post("/bulk-delete")
+async def bulk_delete(request: Request, mode: str = Form(...),
+                      first: str = Form(""), last: str = Form(""),
+                      preview: str = Form(""), confirm: bool = Form(False),
+                      database: AsyncSession = Depends(get_db)):
+    params = request.query_params
+    back = request.url.replace(path=str(app.url_path_for("home")))
+    context = {"back": back, "mode": mode, "first": first, "last": last}
+
+    def show(error=None, code=200):
+        return templates.TemplateResponse(request, "delete_preview.html",
+                                          {**context, "error": error}, status_code=code)
+
+    try:
+        query, context["description"] = selection(params, mode, first, last)
+    except ValueError as error:
+        return show(str(error), 422)
+
+    todo = models.Todo
+    fields = (todo.id, todo.created_at, todo.title)
+    rows = (await database.execute(query.with_only_columns(*fields))).all()
+    signature = preview_signature(mode, first, last, rows)
+    if not preview and not confirm:
+        context.update(count=len(rows), examples=rows[:5], preview=signature)
+        return show()
+    if not confirm or not preview:
+        return show("Сначала проверьте список и подтвердите удаление.", 400)
+    stale = "Список изменился. Проверьте выборку ещё раз."
+    if not rows or not hmac.compare_digest(preview.encode(), signature.encode()):
+        return show(stale, 409)
+
+    # Recheck the rows actually affected in case of a concurrent edit.
+    statement = delete(todo).where(todo.id.in_(query.with_only_columns(todo.id)))
+    deleted = (await database.execute(
+        statement.returning(*fields).execution_options(synchronize_session=False)
+    )).all()
+    deleted.sort(key=lambda row: row.id, reverse=True)
+    if deleted != rows:
+        await database.rollback()
+        return show(stale, 409)
+    await database.commit()
+    return RedirectResponse(url=back.remove_query_params("skip"), status_code=303)

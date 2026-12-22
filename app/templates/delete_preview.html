@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+    <section class="bulk">
+        <h2>Проверка перед удалением</h2>
+        {% if error %}
+            <p role="alert">{{ error }}</p>
+        {% else %}
+            <p>{{ description }}</p>
+            <p>Задач к удалению: <strong>{{ count }}</strong></p>
+            {% if count %}
+                <ul>
+                    {% for task in examples %}
+                        <li>ID {{ task.id }} · {{ task.title }}</li>
+                    {% endfor %}
+                </ul>
+                {% if count > 5 %}<p>И ещё {{ count - 5 }}</p>{% endif %}
+                <form method="post">
+                    <input type="hidden" name="mode" value="{{ mode }}">
+                    <input type="hidden" name="first" value="{{ first }}">
+                    <input type="hidden" name="last" value="{{ last }}">
+                    <input type="hidden" name="preview" value="{{ preview }}">
+                    <label><input type="checkbox" name="confirm" required> Подтверждаю удаление. Отменить его нельзя.</label>
+                    <button>Удалить ({{ count }})</button>
+                </form>
+            {% endif %}
+        {% endif %}
+        <a href="{{ back }}">Вернуться без удаления</a>
+    </section>
+{% endblock %}
