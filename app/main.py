@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 
-from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
+from fastapi import FastAPI, Request, Depends, Form, Query, status, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -83,7 +83,7 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
     )).one()
     pages = math.ceil(count / limit)
 
-    if skip > pages:
+    if skip >= max(1, pages):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
 
     todos = (await database.scalars(
@@ -111,7 +111,7 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
 
 @app.get("/")
 async def home(request: Request, database: AsyncSession = Depends(get_db),
-    limit: int = 5, skip: int = 0):
+    limit: int = Query(5, ge=1, le=2**63 - 1), skip: int = Query(0, ge=0, le=2**63 - 1)):
     """Main page with todo list
     """
     logger.info("In home")
@@ -227,13 +227,18 @@ async def todo_delete(request: Request, todo_id: int, database: AsyncSession = D
 async def todo_delete_page(
         request: Request,
         todo_ids: list[int] = Form(default=[]),
-        skip: int = Form(0),
-        limit: int = Form(5),
+        skip: int = Form(0, ge=0, le=2**63 - 1),
+        limit: int = Form(5, ge=1, le=2**63 - 1),
         database: AsyncSession = Depends(get_db)):
     """Delete the todos shown on one page
     """
     logger.info(f"Deleting todos: {todo_ids}")
+    count = await database.scalar(select(func.count()).select_from(models.Todo))
+    if skip and skip * limit >= count:
+        raise HTTPException(status_code=404, detail="No such page")
     await database.execute(delete(models.Todo).where(models.Todo.id.in_(todo_ids)))
+    remaining = await database.scalar(select(func.count()).select_from(models.Todo))
+    skip = min(skip, max(0, (remaining - 1) // limit))
     await database.commit()
     return RedirectResponse(url=f"{app.url_path_for('home')}?limit={limit}&skip={skip}",
         status_code=status.HTTP_303_SEE_OTHER)
