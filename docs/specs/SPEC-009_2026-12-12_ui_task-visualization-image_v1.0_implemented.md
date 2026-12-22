@@ -8,14 +8,14 @@
 
 ## 1. Goal
 
-The `/visualize` page returns a picture of the tasks. By default it is a treemap of the tasks by tag. With `?kind=wordcloud` it is a word cloud of the words in the task details. The picture is generated from the database on each request. The list page, the edit page and the add form do not change.
+The `/visualize.png` page returns a picture of the tasks. By default it is a treemap of the tasks by tag. With `?kind=wordcloud` it is a word cloud of the words in the task details. The picture is generated from the database on each request. The list page, the edit page and the add form do not change.
 
 ## 2. Background
 
 What the app does today:
 
 - The `Todo` model (`app/models.py`) has `title`, `details`, `completed`, `tag`, `created_at` and `completed_at`. The tag is one of the values of the `Tags` enum: `учёба`, `личное`, `планы`.
-- The footer from SPEC-008 links to `/visualize`. Until this spec is implemented, that link returns 404.
+- The footer opens the HTML page `/visualize` from #122. That page embeds `/visualize.png`.
 - The app does not generate images and has no image libraries. `requirements.txt` lists the packages the app uses.
 - The database is read with `AsyncSession` through `get_db` (SPEC-004).
 
@@ -27,9 +27,9 @@ What the app does today:
 
 ## 4. Requirements
 
-### R1. `/visualize` returns a PNG picture
+### R1. `/visualize.png` returns a PNG picture
 
-`GET /visualize` returns status `200` with the content type `image/png` and the body of a PNG file.
+`GET /visualize.png` returns status `200` with the content type `image/png` and the body of a PNG file.
 
 ### R2. The default picture is a treemap by tag
 
@@ -70,15 +70,15 @@ The list page, the edit page, the add form, the delete and toggle routes, and th
 
 Verify in Docker, with the run command from `CLAUDE.md` on a copy of `data/`, so the real database is not changed.
 
-- [ ] `GET /visualize` on a database with tasks returns `200`, the content type `image/png`, and a body that starts with the PNG signature.
+- [ ] `GET /visualize.png` on a database with tasks returns `200`, the content type `image/png`, and a body that starts with the PNG signature.
 - [ ] The treemap has one rectangle for each tag with tasks, and no rectangle for a tag without tasks.
 - [ ] Changing the number of tasks with one tag changes the size of that tag's rectangle in the next request.
-- [ ] `GET /visualize?kind=wordcloud` returns `200` and a PNG.
+- [ ] `GET /visualize.png?kind=wordcloud` returns `200` and a PNG.
 - [ ] A word that appears in many details is drawn larger than a word that appears once. Checked on a small set of details that is set up for the test.
-- [ ] `GET /visualize?kind=other` returns `400` with «Unknown kind».
-- [ ] On an empty `data/` folder, `GET /visualize` returns `200` with a picture, and `GET /visualize?kind=wordcloud` returns `200` with a picture.
-- [ ] No file is created in `data/` or `app/` by a request to `/visualize`.
-- [ ] The footer link `/visualize` from SPEC-008 opens the picture.
+- [ ] `GET /visualize.png?kind=other` returns `400` with «Unknown kind».
+- [ ] On an empty `data/` folder, `GET /visualize.png` returns `200` with a picture, and `GET /visualize.png?kind=wordcloud` returns `200` with`app/main.py`: a picture.
+- [ ] No file is created in `data/` or `app/` by a request to `/visualize.png`.
+- [ ] With #122 installed the footer opens `/visualize` and the page loads `/visualize.png`.
 - [ ] The list page, the edit page, the add form and `scripts/generate.sh` (which adds the text `asdas`) work as before.
 - [ ] The acceptance criteria of SPEC-001 to SPEC-008 still pass.
 
@@ -87,7 +87,7 @@ Verify in Docker, with the run command from `CLAUDE.md` on a copy of `data/`, so
 These notes are not requirements. The implementation may differ if the requirements hold.
 
 - `requirements.txt`: add `matplotlib`, `squarify` (for the treemap layout) and `wordcloud`. Pin versions that install on Python 3.12, as the other packages are pinned.
-- `app/main.py`: a route `@app.get("/visualize")` that reads the tasks through `get_db`, builds the picture and returns it as `Response(content=..., media_type="image/png")`. The picture is drawn in memory with `io.BytesIO`.
+- `app/main.py`: a route `@app.get("/visualize.png")` that reads the tasks through `get_db`, builds the picture and returns it as `Response(content=..., media_type="image/png")`. The picture is drawn in memory with `io.BytesIO`.
 - Use the `Agg` backend of matplotlib, because the container has no display.
 - The treemap uses the counts from one `GROUP BY tag` query. The word cloud uses the `details` of all tasks, read once.
 - The text «Нет задач» and «Нет слов» is drawn with matplotlib on an empty figure.
