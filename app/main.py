@@ -261,3 +261,27 @@ async def export_tasks(database: AsyncSession = Depends(get_db)):
 @app.post("/import.xlsx")
 async def import_xlsx(file: UploadFile, database: AsyncSession = Depends(get_db)):
     return {"imported": await import_tasks(file, database, EXPORT_COLUMNS)}
+
+
+@app.get("/excel", include_in_schema=False)
+async def legacy_excel_page(request: Request):
+    return RedirectResponse(url=request.url.replace(path="/export"), status_code=307)
+
+
+@app.get("/export")
+async def excel_page(request: Request, imported: int | None = None):
+    return templates.TemplateResponse(request, "excel.html", {"imported": imported})
+
+
+@app.post("/excel", include_in_schema=False)
+@app.post("/export")
+async def excel_upload(request: Request, file: UploadFile | None = None,
+                       database: AsyncSession = Depends(get_db)):
+    try:
+        if not file or not file.filename:
+            raise HTTPException(422, "Выберите файл XLSX")
+        count = await import_tasks(file, database, EXPORT_COLUMNS)
+    except HTTPException as error:
+        return templates.TemplateResponse(request, "excel.html", {"error": error.detail},
+                                          status_code=error.status_code)
+    return RedirectResponse(f"/export?imported={count}", status_code=303)
