@@ -3,6 +3,9 @@
 from urllib.parse import urlencode
 from fastapi import Query
 from datetime import date, datetime, time, timedelta
+import json
+import math
+import os
 import random
 from contextlib import asynccontextmanager
 
@@ -47,6 +50,12 @@ RANDOM_TASKS = [
 TASK_MAX_LENGTH = 500
 TASK_TOO_LONG_ERROR = f"Задача не может быть длиннее {TASK_MAX_LENGTH} символов"
 
+PARTICIPANTS = json.loads(os.environ.get("TODO_PARTICIPANTS", "{}"))
+if not isinstance(PARTICIPANTS, dict) or any(
+        not participant_id.strip() or not isinstance(full_name, str) or not full_name.strip()
+        for participant_id, full_name in PARTICIPANTS.items()):
+    raise ValueError("TODO_PARTICIPANTS must map non-empty participant IDs to non-empty full names")
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -88,11 +97,13 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
         error: str = None, status_code: int = status.HTTP_200_OK):
     """Render the main page with todo list, optionally with an error message
     """
-    start, end, filters = creation_filters(
-        request.query_params.get("from"), request.query_params.get("to")
-    )
-    count = await database.scalar(select(func.count()).select_from(models.Todo).where(*filters))
-    pages = (count + limit - 1) // limit
+    count, completed_unassigned = (await database.execute(
+        select(func.count(), func.count().filter(
+            models.Todo.author_id.is_(None), models.Todo.completed.is_(True)
+        ))
+        .select_from(models.Todo)
+    )).one()
+    pages = math.ceil(count / limit)
 
     if skip >= max(1, pages):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such page")
@@ -100,10 +111,24 @@ async def render_index(request: Request, database: AsyncSession, limit: int, ski
     todos = (await database.scalars(
         select(models.Todo).where(*filters).order_by(models.Todo.id.desc()).offset(skip*limit).limit(limit)
     )).all()
+
+    participant_summary = []
+    if PARTICIPANTS:
+        completed_by_author = await database.execute(
+            select(models.Todo.author_id, func.count())
+            .where(models.Todo.completed.is_(True), models.Todo.author_id.in_(PARTICIPANTS))
+            .group_by(models.Todo.author_id)
+        )
+        completed_counts = {author_id: total for author_id, total in completed_by_author}
+        participant_summary = [
+            (full_name, completed_counts.get(participant_id, 0))
+            for participant_id, full_name in PARTICIPANTS.items()
+        ]
+
     return templates.TemplateResponse(request, "index.html",
         {"todos": todos, "page": skip, "pages": pages, "limit": limit,
-         "start": start, "end": end,
-         "error": error},
+         "error": error, "completed_unassigned": completed_unassigned,
+         "participants": PARTICIPANTS, "participant_summary": participant_summary},
         status_code=status_code)
 
 @app.get("/")
@@ -117,6 +142,7 @@ async def home(request: Request, database: AsyncSession = Depends(get_db),
 
 @app.post("/add")
 async def todo_add(request: Request, task: str = Form(...),
+        author_id: str = Form(""),
         database: AsyncSession = Depends(get_db)):
     """Add new todo
     """
@@ -128,7 +154,11 @@ async def todo_add(request: Request, task: str = Form(...),
         return await render_index(request, database, limit=5, skip=0,
             error=TASK_TOO_LONG_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST)
-    todo = models.Todo(title=task)
+    if author_id and author_id not in PARTICIPANTS:
+        return await render_index(request, database, limit=5, skip=0,
+            error="Участник не найден",
+            status_code=status.HTTP_400_BAD_REQUEST)
+    todo = models.Todo(title=task, author_id=author_id or None)
     logger.info(f"Creating todo: {todo}")
     database.add(todo)
     await database.commit()
