@@ -39,6 +39,16 @@
 
     <br>
     <h2>Задачи</h2>
+    <form action="/" method="get">
+        <fieldset>
+            <legend>Дата создания (UTC)</legend>
+            <label>От <input type="date" name="from" value="{{ start or '' }}"></label>
+            <label>До <input type="date" name="to" value="{{ end or '' }}"></label>
+            <input type="hidden" name="limit" value="{{ limit }}">
+            <button type="submit">Применить</button>
+            <a href="/">Сбросить</a>
+        </fieldset>
+    </form>
 
     <div>
         {% for todo in todos %}
@@ -73,6 +83,12 @@
         onsubmit="return confirm('Удалить все задачи на этой странице?')">
         <input type="hidden" name="skip" value="{{ page }}">
         <input type="hidden" name="limit" value="{{ limit }}">
+        {% if start %}
+            <input type="hidden" name="from" value="{{ start }}">
+        {% endif %}
+        {% if end %}
+            <input type="hidden" name="to" value="{{ end }}">
+        {% endif %}
         <button type="submit">Удалить все задачи на странице</button>
     </form>
     {% endif %}
@@ -81,7 +97,7 @@
     Страницы:
         {% for i in range(pages) %}
             <a rel={{ i }} {% if i == page %}style="color:red;"{% endif %}
-                href="/?limit={{ limit }}&skip={{ i }}">{{ i }}</a>
+                href="/?limit={{ limit }}&amp;skip={{ i }}{% if start %}&amp;from={{ start }}{% endif %}{% if end %}&amp;to={{ end }}{% endif %}">{{ i }}</a>
         {% endfor %}
     </div>
 
