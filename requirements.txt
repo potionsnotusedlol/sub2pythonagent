@@ -1,10 +1,13 @@
 aiosqlite==0.22.1
+defusedxml==0.7.1
 fastapi==0.165.2
 Jinja2==3.1.6
 loguru==0.8.0
+matplotlib==3.11.2
+openpyxl==3.1.5
 pydantic==2.14.4
 python-multipart==0.0.34
 SQLAlchemy[asyncio]==2.1.10
+squarify==0.4.5
 uvicorn==0.55.0
-openpyxl==3.1.5
-defusedxml==0.7.1
+wordcloud==1.9.6
