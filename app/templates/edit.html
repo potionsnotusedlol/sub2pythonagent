@@ -2,7 +2,13 @@
 
 {% block content %}
     {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
-    <form action="/edit/{{todo.id}}" method="post">
+    <form action="/edit/{{todo.id}}" method="post" enctype="multipart/form-data">
+        {% if todo.image_path %}
+            <img src="/image/{{ todo.id }}" alt="Изображение задачи" style="max-width: 100%">
+        {% endif %}
+        <label>Изображение (JPEG или PNG, до 20 Мп)
+            <input type="file" name="image" accept="image/jpeg,image/png">
+        </label>
         <div class="task">
         <h2>Заголовок задачи</h2>
         </div>
