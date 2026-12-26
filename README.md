@@ -8,6 +8,7 @@
 
 - `Dockerfile` — образ приложения: зависимости из `requirements.txt`, код из `app/`.
 - `app/` — код приложения (`main.py`, `models.py`, `database.py`, шаблоны, стили).
+- [Клиент Java-приложения](docs/java-client.md) — чтение и добавление фигур ПЗ8.
 - `data/` — база данных `data/db.sqlite`, создаётся автоматически при первом запуске.
 - `Dockerfile_generate`, `scripts/generate.sh` — генератор случайных задач (см. ниже).
 
