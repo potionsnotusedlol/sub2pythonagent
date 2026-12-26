@@ -1,17 +1,19 @@
 """Main of todo app
 """
 import hmac
+import asyncio
 import json
 import math
 import os
 import random
+from collections import Counter
 from contextlib import asynccontextmanager
 
 from loguru import logger
 
 from fastapi import FastAPI, Request, Depends, Form, status, HTTPException
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bulk_delete import listed_tasks, preview_signature, selection
 from database import init_db, get_db
 import models
+from visualize import NO_TAG_LABEL, treemap_png, word_cloud_png
 
 RANDOM_TASKS = [
     "Прочитать главу книги",
@@ -281,3 +284,21 @@ async def bulk_delete(request: Request, mode: str = Form(...),
         return show(stale, 409)
     await database.commit()
     return RedirectResponse(url=back.remove_query_params("skip"), status_code=303)
+
+@app.get("/visualize.png")
+async def visualize(kind: str = "treemap", database: AsyncSession = Depends(get_db)):
+    """Picture of the tasks: a treemap by tag, or a word cloud of the details
+    """
+    if kind == "treemap":
+        rows = await database.execute(
+            select(models.Todo.tag, func.count(models.Todo.id)).group_by(models.Todo.tag))
+        counts = Counter()
+        for tag, count in rows.all():
+            counts[tag or NO_TAG_LABEL] += count
+        picture = await asyncio.to_thread(treemap_png, counts)
+    elif kind == "wordcloud":
+        details = (await database.scalars(select(models.Todo.details))).all()
+        picture = await asyncio.to_thread(word_cloud_png, [text for text in details if text])
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown kind")
+    return Response(content=picture, media_type="image/png")
