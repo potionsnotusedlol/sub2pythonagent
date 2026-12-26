@@ -1,5 +1,6 @@
 """Main of todo app
 """
+import asyncio
 import json
 import math
 import re
@@ -10,6 +11,7 @@ from openpyxl.cell import WriteOnlyCell
 from starlette.concurrency import run_in_threadpool
 import os
 import random
+from collections import Counter
 from contextlib import asynccontextmanager
 
 from loguru import logger
@@ -23,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import init_db, get_db
 import models
+from visualize import NO_TAG_LABEL, treemap_png, word_cloud_png
 
 RANDOM_TASKS = [
     "Прочитать главу книги",
@@ -296,3 +299,21 @@ async def export_tasks(database: AsyncSession = Depends(get_db)):
     await database.commit()
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="todos.xlsx"'})
+
+@app.get("/visualize.png")
+async def visualize(kind: str = "treemap", database: AsyncSession = Depends(get_db)):
+    """Picture of the tasks: a treemap by tag, or a word cloud of the details
+    """
+    if kind == "treemap":
+        rows = await database.execute(
+            select(models.Todo.tag, func.count(models.Todo.id)).group_by(models.Todo.tag))
+        counts = Counter()
+        for tag, count in rows.all():
+            counts[tag or NO_TAG_LABEL] += count
+        picture = await asyncio.to_thread(treemap_png, counts)
+    elif kind == "wordcloud":
+        details = (await database.scalars(select(models.Todo.details))).all()
+        picture = await asyncio.to_thread(word_cloud_png, [text for text in details if text])
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown kind")
+    return Response(content=picture, media_type="image/png")
