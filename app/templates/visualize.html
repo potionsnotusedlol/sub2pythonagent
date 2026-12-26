@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h2>Визуализация</h2>
+    {% if image_url %}
+        <img src="{{ image_url }}" alt="Распределение задач" style="max-width: 100%">
+    {% else %}
+        <figure>
+            <img src="/static/visualization.png" alt="Пример распределения задач по тегам" style="max-width: 100%">
+            <figcaption>Пример визуализации на тестовых данных</figcaption>
+        </figure>
+    {% endif %}
+    <a href="/list">К списку задач</a>
+{% endblock content %}
