@@ -63,3 +63,21 @@ button.toggle{
     padding: 0 8px;
     font-size: inherit;
 }
+.bulk {
+    margin: 20px 0;
+    display: grid;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+.bulk summary { cursor: pointer; font-weight: bold; }
+.bulk form, .bulk p { margin: 12px 0; }
+.bulk fieldset {
+    padding: 12px;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    min-width: 0;
+}
+.bulk label { display: block; margin-bottom: 10px; }
+.bulk input:not([type="checkbox"]) { padding: 6px; max-width: 85%; }
+.bulk ul { padding-left: 20px; }
+section.bulk button { background: #a32121; color: white; }
