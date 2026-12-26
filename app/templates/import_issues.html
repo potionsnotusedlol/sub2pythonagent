@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h2>Импорт задач из GitLab / GitWork</h2>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/import_issues">
+        <label>URL проекта <input type="url" name="url" required></label>
+        <label>Токен GitLab <input type="password" name="token" autocomplete="off" required></label>
+        <button type="submit">Импортировать</button>
+    </form>
+{% endblock content %}
