@@ -63,3 +63,11 @@ button.toggle{
     padding: 0 8px;
     font-size: inherit;
 }
+
+footer{
+    margin-top: 24px;
+    padding: 12px 20px;
+    border-top: 1px solid #ccc;
+    font-size: 14px;
+    text-align: center;
+}
