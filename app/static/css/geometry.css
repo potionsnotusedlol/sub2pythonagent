@@ -1,0 +1,82 @@
+.geometry-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.geometry-nav a, .geometry-note a {
+    color: #155396;
+    text-underline-offset: 3px;
+}
+
+.geometry-note {
+    margin: 20px 0;
+    color: #465569;
+    line-height: 1.5;
+}
+
+.geometry-card {
+    display: grid;
+    grid-template-columns: min(28%, 108px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid #dce1e8;
+    border-radius: 12px;
+    background: white;
+    color: #1c3046;
+    overflow-wrap: anywhere;
+}
+
+.geometry-figure, .geometry-placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: radial-gradient(#d7dfeb 1px, transparent 1px) 2px 2px / 12px 12px #f5f8fc;
+}
+
+.geometry-figure {
+    color: #2563be;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    fill: currentColor;
+    fill-opacity: 0.18;
+}
+
+.geometry-figure.point { color: #8546ae; }
+.geometry-figure.path { color: #007562; }
+.geometry-figure.rectangle { color: #097766; }
+.geometry-figure.triangle { color: #bb570e; }
+.geometry-figure.square { color: #7748b0; }
+
+.geometry-placeholder {
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    text-align: center;
+}
+
+.geometry-info h2 {
+    font-size: 19px;
+}
+
+.geometry-info small, .geometry-info dt {
+    font-size: 14px;
+    font-weight: normal;
+    color: #526276;
+}
+
+.geometry-info dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    margin-top: 8px;
+}
+
+.geometry-info dd {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
